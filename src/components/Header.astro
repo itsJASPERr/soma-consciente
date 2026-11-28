@@ -50,10 +50,23 @@ const links = [
       if (event.target instanceof Element && event.target.closest('a')) menu.open = false;
     });
 
+    let hero;
+    const syncHeroSurface = () => {
+      if (hero) {
+        header.toggleAttribute('data-over-home-hero', hero.getBoundingClientRect().bottom > header.offsetHeight);
+      }
+    };
+
     const finishIntro = () => header.removeAttribute('data-intro-hidden');
     if (header.hasAttribute('data-reveal-header')) {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       header.classList.add('site-header--reveal');
+      document.addEventListener('DOMContentLoaded', () => {
+        hero = document.querySelector('.home-hero');
+        syncHeroSurface();
+      }, { once: true });
+      window.addEventListener('resize', syncHeroSurface);
+      window.addEventListener('pageshow', syncHeroSurface);
       if (!motion.matches && window.scrollY <= 8) {
         header.setAttribute('data-intro-hidden', '');
         window.setTimeout(finishIntro, 4000);
@@ -73,6 +86,7 @@ const links = [
 
     window.addEventListener('scroll', () => {
       const y = scrollPosition();
+      syncHeroSurface();
       const nextDirection = Math.sign(y - previousY);
       if (!nextDirection) return;
       if (nextDirection !== direction) {
@@ -93,6 +107,9 @@ const links = [
 
 <style>
   .site-header { transition: transform .25s ease, opacity .55s ease; }
+  .site-header[data-over-home-hero] {
+    background-color: color-mix(in srgb, light-dark(var(--paper), var(--cream)) 50%, transparent);
+  }
   .site-header--reveal {
     position: fixed;
     inset-inline: 0;

@@ -160,8 +160,18 @@ try{
           ? Math.abs(bounds.top) < 1 && style.opacity === '1'
           : bounds.bottom <= 1 && style.pointerEvents === 'none';
       }, visible);
+      const waitForHeaderSurface = translucent => page.waitForFunction(translucent => {
+        const header = document.querySelector('.site-header');
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        context.fillStyle = getComputedStyle(header).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        const alpha = context.getImageData(0, 0, 1, 1).data[3];
+        return translucent ? Math.abs(alpha - 128) <= 1 : alpha >= 244;
+      }, translucent);
       await scrollTo(48);
       await waitForHeader(true);
+      await waitForHeaderSurface(pathname === '/');
       await scrollTo(380);
       await waitForHeader(false);
       await scrollTo(340);
@@ -179,8 +189,18 @@ try{
         await waitForHeader(false);
       }
 
+      if (pathname === '/') {
+        const heroEnd = await page.locator('.home-hero').evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
+        await scrollTo(heroEnd + 160);
+        await waitForHeader(false);
+        await waitForHeaderSurface(false);
+        await scrollTo(heroEnd + 80);
+        await waitForHeader(true);
+        await waitForHeaderSurface(false);
+      }
       await scrollTo(0);
       await waitForHeader(true);
+      await waitForHeaderSurface(pathname === '/');
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');
@@ -200,7 +220,6 @@ try{
   await waitForDarkMode(false);
   const lightBackground = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
   assert.notEqual(lightBackground, darkBackground);
-  assert.equal(await page.locator('.site-header').evaluate(header => getComputedStyle(header).backgroundColor), 'rgb(247, 241, 232)');
   const lightScheme = await page.locator('html').evaluate(html => getComputedStyle(html).colorScheme);
   assert.deepEqual(lightScheme.split(' ').sort(), ['light', 'only']);
   assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'only light');
@@ -208,6 +227,7 @@ try{
   await page.goto(HOST + BASE + '/biblioteca/');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'only light');
+  assert.equal(await page.locator('.site-header').evaluate(header => getComputedStyle(header).backgroundColor), 'rgb(247, 241, 232)');
   await themeToggle.click();
   await waitForDarkMode(true);
   await page.reload();
