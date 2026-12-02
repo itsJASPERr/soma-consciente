@@ -487,7 +487,17 @@ try {
     });
     const failed = input(freshIdOnly.id);
     const failedResponse = await (await submit(failed)).json();
-    assert.equal(failedResponse.reply.status, 'failed');
+    const expectedFailure = {
+      request_id: failed.request_id,
+      in_reply_to: failed.in_reply_to,
+      text_body: failed.text,
+      status: 'failed',
+      created_at: failedResponse.reply.created_at,
+      meta_http_status: 401,
+      meta_error_code: 190,
+      meta_error_subcode: 463,
+    };
+    assert.deepEqual(failedResponse.reply, expectedFailure);
     assert.equal(JSON.stringify(failedResponse).includes('private fixture'), false);
     assert.deepEqual({ ...database.prepare(
       'SELECT meta_http_status, meta_error_code, meta_error_subcode FROM whatsapp_outbound_replies WHERE request_id = ?',
@@ -502,6 +512,7 @@ try {
     const inboxAfter = await (await listMessages({ request:authed, env:allowed })).json();
     assert.equal(inboxAfter.replies_enabled, true);
     assert.deepEqual(inboxAfter.replies.map(reply => reply.status), ['accepted','failed','unknown']);
+    assert.deepEqual(inboxAfter.replies.find(reply => reply.request_id === failed.request_id), expectedFailure);
     assert.equal(inboxAfter.messages.find(message => message.wa_message_id === fresh.id).reply_until, now+86_280);
     assert.equal(inboxAfter.messages.find(message => message.wa_message_id === wrongNumber.id).reply_until, null);
     assert.equal(inboxAfter.messages.find(message => message.wa_message_id === wrongNumber.id).business_phone_number_id, '654321');

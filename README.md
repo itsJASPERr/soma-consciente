@@ -148,6 +148,11 @@ por WhatsApp** confirma que Meta aceptó el envío. Si el envío queda sin confi
 revisá WhatsApp antes de reenviarlo. La API conserva el intento y evita repetirlo
 cuando el navegador vuelve a consultar el mismo envío.
 
+En **Probar conexión**, la bandeja verifica si el token puede leer la línea
+configurada. Para comprobar el envío, respondé a un mensaje reciente y verificá
+que la respuesta llegue al destinatario. Cuando Meta devuelve un error, la
+bandeja muestra el estado HTTP, el código y el subcódigo disponibles en el historial.
+
 La bandeja separa las conversaciones por remitente y línea receptora. Solo se
 puede responder desde SOMA si el mensaje registra la línea configurada y esa
 conversación tiene una ventana de 24 horas abierta. Los mensajes históricos

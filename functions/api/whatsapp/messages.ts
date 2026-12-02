@@ -20,6 +20,9 @@ type ReplyRow = {
   text_body: string;
   status: 'sending' | 'accepted' | 'failed' | 'unknown';
   created_at: string;
+  meta_http_status: number | null;
+  meta_error_code: number | null;
+  meta_error_subcode: number | null;
 };
 
 type Statement = {
@@ -37,7 +40,8 @@ type Context = {
 };
 
 const headers = { 'Cache-Control': 'no-store' };
-const replyFields = 'request_id, in_reply_to, text_body, status, created_at';
+const replyFields = 'request_id, in_reply_to, text_body, status, created_at, '
+  + 'meta_http_status, meta_error_code, meta_error_subcode';
 const listSql = `SELECT wa_message_id, from_wa_id, wa_timestamp, text_body, business_phone_number_id,
   MAX(CASE WHEN CAST(wa_timestamp AS INTEGER) <= ?1 THEN CAST(wa_timestamp AS INTEGER) END)
     OVER (PARTITION BY from_wa_id, business_phone_number_id) AS latest_at

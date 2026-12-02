@@ -30,9 +30,11 @@ import SiteLayout from '../layouts/SiteLayout.astro';
               <span>Autoactualizar</span>
             </label>
             <button class="inbox-button" type="button" data-refresh>Actualizar</button>
+            <button class="inbox-button" type="button" data-check-connection>Probar conexión</button>
           </div>
         </header>
         <p class="inbox-status" data-status role="status">Cargando mensajes…</p>
+        <p class="inbox-status" data-connection-status role="status"></p>
 
         <div class="inbox-layout" data-inbox-layout hidden>
           <aside class="inbox-senders" aria-labelledby="inbox-senders-title">
@@ -288,6 +290,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
   }
 
   .wa-inbox .inbox-status { margin: 0 0 12px; color: var(--muted); }
+  .wa-inbox [data-connection-status]:empty { margin: 0; }
 
   .wa-inbox .inbox-layout {
     display: grid;

@@ -6,7 +6,12 @@ type Reply = {
   text_body: string;
   status: 'sending' | 'accepted' | 'failed' | 'unknown';
   created_at: string;
+  meta_http_status: number | null;
+  meta_error_code: number | null;
+  meta_error_subcode: number | null;
 };
+
+type MetaDiagnostic = { httpStatus: number | null; errorCode: number | null; errorSubcode: number | null };
 
 type Message = {
   wa_message_id?: unknown;
@@ -50,6 +55,26 @@ const formatter = new Intl.DateTimeFormat('es-AR', {
 const inboxUrl = path('/api/whatsapp/messages');
 const phonePattern = /^[1-9]\d{6,14}$/;
 const pollIntervalMs = 10_000;
+
+function metaDetails(meta?: MetaDiagnostic | null) {
+  if (!meta) return '';
+  return [
+    Number.isSafeInteger(meta.httpStatus) ? 'HTTP ' + meta.httpStatus : '',
+    Number.isSafeInteger(meta.errorCode) ? 'código Meta ' + meta.errorCode : '',
+    Number.isSafeInteger(meta.errorSubcode) ? 'subcódigo ' + meta.errorSubcode : '',
+  ].filter(Boolean).join(' · ');
+}
+
+function replyStatus(reply: Reply) {
+  const label = statuses[reply.status];
+  if (reply.status !== 'failed' && reply.status !== 'unknown') return label;
+  const details = metaDetails({
+    httpStatus: reply.meta_http_status,
+    errorCode: reply.meta_error_code,
+    errorSubcode: reply.meta_error_subcode,
+  });
+  return details ? label + ' (' + details + ')' : label;
+}
 
 function groupConversations(messages: unknown[], replies: Reply[]) {
   const byConversation = new Map<string, Conversation>();
@@ -99,6 +124,8 @@ function mountInbox(inbox: HTMLElement) {
   const status = inbox.querySelector<HTMLElement>('[data-status]')!;
   const inboxActions = inbox.querySelector<HTMLElement>('[data-inbox-actions]')!;
   const refresh = inbox.querySelector<HTMLButtonElement>('[data-refresh]')!;
+  const checkConnection = inbox.querySelector<HTMLButtonElement>('[data-check-connection]')!;
+  const connectionStatus = inbox.querySelector<HTMLElement>('[data-connection-status]')!;
   const autoRefresh = inbox.querySelector<HTMLInputElement>('[data-auto-refresh]')!;
   const senderList = inbox.querySelector<HTMLElement>('[data-senders]')!;
   const back = inbox.querySelector<HTMLButtonElement>('[data-back]')!;
@@ -213,7 +240,7 @@ function mountInbox(inbox: HTMLElement) {
       details.append(time);
       if (entry.reply) {
         const state = document.createElement('span');
-        state.textContent = statuses[entry.reply.status];
+        state.textContent = replyStatus(entry.reply);
         details.append(state);
       }
       item.append(text, details);
@@ -346,7 +373,7 @@ function mountInbox(inbox: HTMLElement) {
         return;
       }
       updated = true;
-      feedbackBySender.set(sender, statuses[data.reply.status]);
+      feedbackBySender.set(sender, replyStatus(data.reply));
       if (data.reply.status !== 'sending') attempts.delete(sender);
       if (data.reply.status !== 'sending' && data.reply.status !== 'failed') drafts.delete(sender);
     } catch {
@@ -369,6 +396,31 @@ function mountInbox(inbox: HTMLElement) {
 
   inboxActions.hidden = false;
   refresh.addEventListener('click', () => void loadMessages());
+  checkConnection.addEventListener('click', async () => {
+    checkConnection.disabled = true;
+    connectionStatus.textContent = 'Verificando el acceso a la línea…';
+    try {
+      const response = await fetch(inboxUrl + '?check=connection', { cache: 'no-store' });
+      if (response.status === 401 || response.status === 403) {
+        connectionStatus.textContent = errors.unauthorized;
+        void loadMessages();
+        return;
+      }
+      const data: { connected?: boolean; meta?: MetaDiagnostic | null; error?: string } = await response.json();
+      if (data.error === 'replies_disabled') {
+        connectionStatus.textContent = errors.replies_disabled;
+        return;
+      }
+      const details = metaDetails(data.meta);
+      connectionStatus.textContent = response.ok && data.connected === true
+        ? 'Acceso a la línea confirmado. La prueba solo verifica permisos de lectura.'
+        : 'No pudimos verificar el acceso a la línea.' + (details ? ' (' + details + ')' : '');
+    } catch {
+      connectionStatus.textContent = 'No pudimos verificar el acceso a la línea.';
+    } finally {
+      checkConnection.disabled = false;
+    }
+  });
   autoRefresh.addEventListener('change', () => {
     syncPolling();
     if (!inbox.hidden && autoRefresh.checked && document.visibilityState === 'visible') void loadMessages();
