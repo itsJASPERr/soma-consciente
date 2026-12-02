@@ -39,21 +39,21 @@ type Context = {
 const headers = { 'Cache-Control': 'no-store' };
 const replyFields = 'request_id, in_reply_to, text_body, status, created_at';
 const listSql = `SELECT wa_message_id, from_wa_id, wa_timestamp, text_body, business_phone_number_id,
-  MAX(CASE WHEN (business_phone_number_id = ?1 OR business_phone_number_id IS NULL)
-    AND CAST(wa_timestamp AS INTEGER) <= ?2 THEN CAST(wa_timestamp AS INTEGER) END)
-    OVER (PARTITION BY from_wa_id) AS latest_at
+  MAX(CASE WHEN CAST(wa_timestamp AS INTEGER) <= ?1 THEN CAST(wa_timestamp AS INTEGER) END)
+    OVER (PARTITION BY from_wa_id, business_phone_number_id) AS latest_at
 FROM whatsapp_inbound_messages
 ORDER BY CAST(wa_timestamp AS INTEGER) DESC, received_at DESC, rowid DESC`;
 const targetSql = `SELECT target.from_wa_id, (
   SELECT MAX(CAST(inbound.wa_timestamp AS INTEGER))
   FROM whatsapp_inbound_messages inbound
   WHERE inbound.from_wa_id = target.from_wa_id
-    AND (inbound.business_phone_number_id = ?1 OR inbound.business_phone_number_id IS NULL)
+    AND inbound.business_phone_number_id = ?1
     AND CAST(inbound.wa_timestamp AS INTEGER) <= ?2
 ) AS latest_at
 FROM whatsapp_inbound_messages target
 WHERE target.wa_message_id = ?3
-  AND (target.business_phone_number_id = ?1 OR target.business_phone_number_id IS NULL)`;
+  AND target.business_phone_number_id = ?1
+  AND CAST(target.wa_timestamp AS INTEGER) <= ?2`;
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers });
@@ -85,7 +85,7 @@ export async function onRequestGet(context: Context) {
   const now = Math.floor(Date.now() / 1000);
   try {
     const [inbound, outbound] = await Promise.all([
-      db.prepare(listSql).bind(config?.phoneNumberId ?? null, now).all<MessageRow>(),
+      db.prepare(listSql).bind(now).all<MessageRow>(),
       db.prepare('SELECT ' + replyFields + ' FROM whatsapp_outbound_replies ORDER BY created_at, rowid')
         .all<ReplyRow>(),
     ]);
@@ -94,8 +94,10 @@ export async function onRequestGet(context: Context) {
       from_wa_id: row.from_wa_id,
       wa_timestamp: row.wa_timestamp,
       text_body: row.text_body,
-      reply_until: config && (row.business_phone_number_id === null || row.business_phone_number_id === config.phoneNumberId)
-        && row.latest_at !== null && replyRecipient(row.from_wa_id) ? row.latest_at + replyWindowSeconds : null,
+      business_phone_number_id: row.business_phone_number_id,
+      reply_until: config && row.business_phone_number_id === config.phoneNumberId
+        && Number(row.wa_timestamp) <= now && row.latest_at !== null && replyRecipient(row.from_wa_id)
+        ? row.latest_at + replyWindowSeconds : null,
     }));
     return json({ messages, replies: (outbound.results ?? []).map(displayReply), replies_enabled: Boolean(config) });
   } catch {

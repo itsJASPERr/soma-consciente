@@ -148,6 +148,12 @@ por WhatsApp** confirma que Meta aceptó el envío. Si el envío queda sin confi
 revisá WhatsApp antes de reenviarlo. La API conserva el intento y evita repetirlo
 cuando el navegador vuelve a consultar el mismo envío.
 
+La bandeja separa las conversaciones por remitente y línea receptora. Solo se
+puede responder desde SOMA si el mensaje registra la línea configurada y esa
+conversación tiene una ventana de 24 horas abierta. Los mensajes históricos
+sin línea registrada siguen visibles como historial. Un nuevo mensaje recibido
+en la línea configurada permite continuar en la conversación correspondiente.
+
 El entorno necesita el ID de la línea de WhatsApp Business en
 `WHATSAPP_PHONE_NUMBER_ID` y un token de Meta con permiso de mensajería en
 `WHATSAPP_TOKEN`. Configurá `WHATSAPP_MESSAGING_ACCOUNT_ID` para seleccionar
