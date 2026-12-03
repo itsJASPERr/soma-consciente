@@ -205,6 +205,21 @@ try{
   }
   console.log('Checked header scroll behavior on mobile and desktop');
 
+  for (const width of [1151, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [locale, alternate] of [['en', 'Español'], ['es', 'English']]) {
+      const pathname = '/' + locale + '/encuentros/retiro-enero-2027/';
+      await page.goto(HOST + pathname);
+      assert.ok(await page.getByRole('link', { name: alternate, exact: true }).isVisible());
+      const offset = await page.evaluate(() => {
+        window.scrollTo({ left: 100, behavior: 'instant' });
+        return window.scrollX;
+      });
+      assert.equal(offset, 0, pathname + ' scrolls sideways at ' + width + 'px');
+    }
+  }
+  console.log('Checked desktop horizontal scroll in both languages');
+
   await page.setViewportSize({width:375,height:900});
   await page.goto(HOST+BASE+'/');
   const themeToggle = page.getByRole('switch', { name: 'Modo oscuro' });
