@@ -5,7 +5,7 @@ import {
   type CountryCode,
 } from 'libphonenumber-js/min';
 import { circleConsentVersion, offeringConsentVersion, retreatConsentVersion, waitlistConsentVersion } from '../../src/lib/waitlist-consent.ts';
-import { retreatPaymentPlans, retreatRebates, undecidedPayment } from '../../src/lib/retreat-requests.ts';
+import { retreatPlansFor, retreatRebatesFor, undecidedPaymentFor } from '../../src/lib/retreat-requests.ts';
 import { circleOffering, offerings, retreatEditions } from '../../src/lib/offerings.ts';
 
 type Context = {
@@ -65,13 +65,16 @@ export async function onRequest({ request, env }: Context) {
     return response(400, 'offering');
   }
   const { paymentPlan, rebates } = input;
+  const usd = typeof paymentPlan === 'string' && paymentPlan.startsWith('usd_');
+  const paymentPlans = retreatPlansFor(usd);
+  const allowedRebates = retreatRebatesFor(usd);
   if (paymentPlan !== undefined && (
     !retreatEditions.some(edition => edition.slug === offering)
-    || (paymentPlan !== undecidedPayment && !retreatPaymentPlans.some(plan => plan.id === paymentPlan))
+    || (paymentPlan !== undecidedPaymentFor(usd) && !paymentPlans.some(plan => plan.id === paymentPlan))
   )) return response(400, 'payment_plan');
   if (rebates !== undefined && (paymentPlan === undefined || !Array.isArray(rebates)
-    || rebates.length > retreatRebates.length || new Set(rebates).size !== rebates.length
-    || rebates.some(id => !retreatRebates.some(rebate => rebate.id === id)))) return response(400, 'rebates');
+    || rebates.length > allowedRebates.length || new Set(rebates).size !== rebates.length
+    || rebates.some(id => !allowedRebates.some(rebate => rebate.id === id)))) return response(400, 'rebates');
   const isCircleRequest = Boolean(circleOffering && offering === circleOffering.slug && input.consent === circleConsentVersion);
   const consentVersion = paymentPlan !== undefined ? retreatConsentVersion
     : isCircleRequest ? circleConsentVersion

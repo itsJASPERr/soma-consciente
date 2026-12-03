@@ -7,6 +7,8 @@ import { getOnlineCirclePhoto, loadHomepage } from '../lib/home';
 import { circleOffering as circle, offeringUrl, offerings } from '../lib/offerings';
 import { circleCta, retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
+import { urlLocale } from '../lib/locale';
+import { circleUsdMonthly } from '../lib/retreat-requests';
 
 const home = await loadHomepage();
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
 }
 
 const { requestState } = Astro.props;
+const english = urlLocale(Astro.url.pathname) === 'en';
 const community = offerings.find(offer => offer.slug === 'grupo-whatsapp');
 const circlePhoto = getOnlineCirclePhoto(home);
 const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
@@ -42,6 +45,8 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
         <h1 id="circulo-title">{circle.title}</h1>
         <p class="journey-lead">{circle.description}</p>
         {circle.when && <p class="circle-frequency">{circle.when}</p>}
+        {circle.details && <p>{english ? 'USD ' + circleUsdMonthly + ' per month (estimate)' : circle.details}</p>}
+        {english && circle.details && <p>SOMA confirms the final price before you pay.</p>}
         <div class="offering__action">
           {requestsEnabled ? (
             <button class="btn circle-request-button" type="button" hidden

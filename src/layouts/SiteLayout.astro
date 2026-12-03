@@ -4,6 +4,8 @@ import Footer from '../components/Footer.astro';
 import { analyticsEnabled } from '../lib/analytics';
 import { mediaUrl } from '../lib/media';
 import { path } from '../lib/paths';
+import { unlocalizedPath, urlLocale } from '../lib/locale';
+import { socialPhotoPath, socialPhotos, socialWidth, socialHeight } from '../lib/social-covers.mjs';
 import { somaInstagram, somaName, somaOrganizationId } from '../lib/site-identity';
 import '../styles/global.css';
 import '../styles/responsive.css';
@@ -24,6 +26,7 @@ interface Props {
   ogDescription?: string;
   ogImage?: string | null;
   ogImageAlt?: string;
+  retreatOgCard?: { image: string; alt: string };
   ogType?: 'article' | 'website';
   breadcrumbs?: { name: string; href: string }[];
   breadcrumbName?: string;
@@ -40,18 +43,22 @@ const {
   ogDescription,
   ogImage,
   ogImageAlt,
+  retreatOgCard,
   ogType = 'website',
   breadcrumbs = [],
   breadcrumbName = title ?? somaName,
   structuredData = [],
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const locale = urlLocale(canonical.pathname);
+const barePath = unlocalizedPath(canonical.pathname);
 const suppliedImage = mediaUrl(ogImage ?? undefined);
-const customCover = suppliedImage?.startsWith('/') ? suppliedImage : undefined;
-const socialImage = new URL(customCover ?? path('/og/soma-consciente.png'), Astro.site);
-const socialImageAlt = customCover && ogImageAlt
+const photo = suppliedImage ? socialPhotos[suppliedImage] : undefined;
+const customCover = retreatOgCard?.image ?? (photo && path(socialPhotoPath(photo.name)));
+const socialImage = new URL(customCover ?? path(locale === 'en' ? '/og/soma-consciente-en.png' : '/og/soma-consciente.png'), Astro.site);
+const socialImageAlt = retreatOgCard?.alt ?? (customCover && ogImageAlt
   ? ogImageAlt
-  : 'Emblema de SOMA CONSCIENTE sobre un fondo claro';
+  : 'Emblema de SOMA CONSCIENTE sobre un fondo claro');
 const imageTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const socialImageType = imageTypes[socialImage.pathname.split('.').pop()?.toLowerCase() ?? ''];
 const pageTitle = title ? title + ' · ' + somaName : somaName + ' · Retiros de bienestar en Córdoba';
@@ -59,9 +66,9 @@ const socialTitle = ogTitle ?? pageTitle;
 const socialDescription = ogDescription ?? description;
 const schemas: Record<string, unknown>[] = [...structuredData];
 
-if (canonical.pathname === '/') {
+if (barePath === '/') {
   schemas.push(
-    { '@type': 'WebSite', name: somaName, url: canonical.href },
+    { '@type': 'WebSite', name: somaName, url: canonical.href, ...(locale && { inLanguage: locale === 'es' ? 'es-AR' : locale }) },
     {
       '@type': 'Organization',
       '@id': somaOrganizationId(Astro.site),
@@ -88,7 +95,7 @@ if (breadcrumbs.length) {
 
 ---
 <!doctype html>
-<html lang="es">
+<html lang={locale ?? 'es'}>
   <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -162,10 +169,16 @@ if (breadcrumbs.length) {
     {noIndex
       ? <meta name="robots" content="noindex"/>
       : <link rel="canonical" href={canonical.toString()}/>}
+    {locale && !noIndex && <>
+      <link rel="alternate" hreflang="es-AR" href={new URL('/es' + barePath, Astro.site).href}/>
+      <link rel="alternate" hreflang="en" href={new URL('/en' + barePath, Astro.site).href}/>
+      <link rel="alternate" hreflang="x-default" href={new URL(barePath === '/' ? '/' : '/en' + barePath, Astro.site).href}/>
+    </>}
     <link rel="sitemap" href={path('/sitemap-index.xml')}/>
     <link rel="icon" type="image/svg+xml" href={path('/favicon.svg')}/>
     <meta property="og:type" content={ogType}/>
-    <meta property="og:locale" content="es_AR"/>
+    <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'es_AR'}/>
+    {locale && <meta property="og:locale:alternate" content={locale === 'en' ? 'es_AR' : 'en_US'}/>}
     <meta property="og:site_name" content={somaName}/>
     <meta property="og:url" content={canonical.toString()}/>
     <meta property="og:title" content={socialTitle}/>
@@ -173,12 +186,8 @@ if (breadcrumbs.length) {
     <meta property="og:image" content={socialImage.toString()}/>
     <meta property="og:image:secure_url" content={socialImage.toString()}/>
     {socialImageType && <meta property="og:image:type" content={socialImageType}/>}
-    {!customCover && (
-      <>
-        <meta property="og:image:width" content="1200"/>
-        <meta property="og:image:height" content="630"/>
-      </>
-    )}
+    <meta property="og:image:width" content={String(socialWidth)}/>
+    <meta property="og:image:height" content={String(socialHeight)}/>
     <meta property="og:image:alt" content={socialImageAlt}/>
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content={socialTitle}/>

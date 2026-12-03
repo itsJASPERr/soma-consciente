@@ -124,6 +124,16 @@ try {
   assert.equal(duplicate.status, 200);
   assert.deepEqual(await duplicate.json(), receipt);
   const february = await post({ ...retreat, offering: 'encuentro-febrero', paymentPlan: 'undecided', rebates: [] });
+  const usdRetreat = {
+    ...retreat, contact: 'international@example.com',
+    paymentPlan: 'usd_single', rebates: ['with_friend', 'usd_own_tent'],
+  };
+  assert.equal(await submit({ ...usdRetreat, rebates: ['own_tent'] }), 400);
+  const usdResponse = await post(usdRetreat);
+  assert.equal(usdResponse.status, 201);
+  const usdReceipt = await usdResponse.json();
+  assert.equal(usdReceipt.paymentPlan, 'usd_single');
+  assert.deepEqual(usdReceipt.rebates, ['with_friend', 'usd_own_tent']);
   assert.equal(february.status, 201);
   assert.notEqual((await february.json()).reference, receipt.reference);
   assert.equal(database.prepare('SELECT name FROM offering_requests WHERE reference = ?').get(receipt.reference).name, 'María Pérez');

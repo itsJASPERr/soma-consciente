@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import icon from 'astro-icon';
 import sitemap from '@astrojs/sitemap';
+import localizedRoutes from './scripts/localized-routes.mjs';
 
 function readContent(folder) {
   const cwd = fileURLToPath(new URL('.', import.meta.url));
@@ -25,10 +26,13 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [
     icon(),
+    localizedRoutes(),
     sitemap({
       filter: page => {
         const pathname = new URL(page).pathname;
-        return !excludedPaths.has(pathname) && !/^\/(?:encuentros\/[^/]+|acompanamiento|programa-online)\/solicitud\//.test(pathname);
+        if (!/^\/(es|en)\//.test(pathname)) return false;
+        const unlocalized = pathname.slice(3);
+        return !excludedPaths.has(unlocalized) && !/^\/(?:encuentros\/[^/]+|acompanamiento|programa-online)\/solicitud\//.test(unlocalized);
       },
     }),
   ],
