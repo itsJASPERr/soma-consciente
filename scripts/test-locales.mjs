@@ -27,6 +27,7 @@ const spanishRetreat = page('es' + retreat);
 assert.match(englishRetreat, /<html lang="en"/);
 assert.match(englishRetreat, /<title>Retreat in Huerta Grande · January 23–24, 2027 · SOMA CONSCIENTE<\/title>/);
 assert.match(englishRetreat, /From USD 400/);
+assert.match(englishRetreat, /Installment amounts and the own-tent discount are estimates/);
 assert.doesNotMatch(englishRetreat, /\$610\.000|pesos argentinos/);
 assert.match(englishRetreat, /data-language-switch[^>]*href="\/es\/encuentros\/retiro-enero-2027\/"/);
 assert.match(englishRetreat, /href="\/en\/equipo\/"/);
@@ -37,7 +38,7 @@ assert.match(spanishRetreat, /src="\/media\/retreat\/reels\/musica\.vtt" srclang
 assert.match(spanishRetreat, /href="\/es\/equipo\/"/);
 assert.match(page('en'), /og:image" content="https:\/\/soma-consciente\.com\/og\/soma-consciente-en\.png"/);
 assert.ok(existsSync('dist/og/soma-consciente-en.png'));
-assert.match(page('en/acompanamiento'), /USD 13 per month/);
+assert.match(page('en/acompanamiento'), /USD 13 per month \(estimate\)/);
 assert.match(page('es/acompanamiento'), /ARS 20\.000 por mes/);
 assert.match(page('en/aulas/nicole'), /name="robots" content="noindex"/);
 assert.match(page('en/aulas/jasper/musica-medicina/escuchar/que-es-la-musica'), /Listening Beyond Songs/);

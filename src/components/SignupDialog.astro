@@ -58,6 +58,7 @@ const countries = getCountries()
         {retreat && (
           <fieldset class="program-signup__payment">
             <legend>Preferencia de pago</legend>
+            {english && <p>Installment amounts and the own-tent discount are estimates. SOMA confirms the final price before you pay.</p>}
             <div class="program-signup__plans">
               {retreatPlansFor(english).map(plan => (
                 <label class="program-signup__choice">

@@ -269,6 +269,7 @@ const registrationSteps = [
           <p class="retreat-price__currency">{english
             ? 'From USD ' + retreatUsdStart + '. Prices in US dollars.'
             : 'Desde ' + price(paymentPlans[0].amount) + '. Valores en pesos argentinos.'}</p>
+          {english && <p>Installment amounts and the own-tent discount are estimates. SOMA confirms the final price before you pay.</p>}
           <div class="retreat-price__options">
             {paymentPlans.map((plan, index) => (
                 <article
