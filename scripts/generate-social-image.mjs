@@ -7,7 +7,8 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import sharp from 'sharp';
-import { englishCoverPath, englishSocialCovers, socialWidth as width, socialHeight as height } from '../src/lib/social-covers.mjs';
+import { englishCoverPath, englishRetreatDates, englishSocialCovers, socialWidth as width, socialHeight as height } from '../src/lib/social-covers.mjs';
+import { retreatEditions } from '../src/lib/offerings.ts';
 
 const emblemPath = resolve('public/media/soma-original-emblem.png');
 const output = resolve('public/og/soma-consciente.png');
@@ -72,3 +73,26 @@ await Promise.all(Object.entries(englishSocialCovers).map(([source, { name, posi
     .jpeg({ quality: 84, mozjpeg: true })
     .toFile(resolve('public' + englishCoverPath(name)));
 }));
+
+const retreatPhoto = resolve('public/media/retreat/caballos-en-el-bosque.webp');
+for (const edition of retreatEditions) {
+  const dates = englishRetreatDates(edition.startDate, edition.endDate);
+  const venue = edition.venue ?? '';
+  const safe = value => value.replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
+  const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+  <defs><linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
+    <stop offset=".18" stop-color="#101f18" stop-opacity="0"/>
+    <stop offset=".68" stop-color="#101f18" stop-opacity=".82"/>
+    <stop offset="1" stop-color="#101f18"/>
+  </linearGradient></defs>
+  <rect width="${width}" height="${height}" fill="url(#shade)"/>
+  <text x="72" y="380" fill="#f8ecd8" font-family="Georgia, serif" font-size="78">SOMA Retreat</text>
+  <text x="76" y="451" fill="#f8ecd8" font-family="Georgia, serif" font-size="43">${safe(dates)}</text>
+  <text x="77" y="501" fill="#fae1ad" font-family="Arial, sans-serif" font-size="25">${safe(venue)}</text>
+  <text x="77" y="557" fill="#f8ecd8" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">SOMA CONSCIENTE</text>
+  </svg>`;
+  await sharp(retreatPhoto).resize({ width, height, fit: 'cover' })
+    .composite([{ input: Buffer.from(overlay) }])
+    .jpeg({ quality: 87, mozjpeg: true })
+    .toFile(resolve('public' + englishCoverPath(edition.pageSlug)));
+}

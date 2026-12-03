@@ -10,6 +10,7 @@ import { path } from '../lib/paths';
 import { somaName, somaOrganizationId } from '../lib/site-identity';
 import { retreatPlansFor, retreatPrice, retreatRebatesFor, retreatUsdStart } from '../lib/retreat-requests';
 import { urlLocale } from '../lib/locale';
+import { englishCoverPath, englishRetreatDates } from '../lib/social-covers.mjs';
 import { retreatReels } from '../lib/retreat-reels';
 
 interface Props {
@@ -138,6 +139,9 @@ const registrationSteps = [
     (venueName ? ' en ' + venueName : '') + '. El retiro incluye cuatro círculos de integración online.'}
   ogImage={retreatImage}
   ogImageAlt={retreatImageAlt}
+  englishOgImage={path(englishCoverPath(encounter.pageSlug))}
+  englishOgImageAlt={'SOMA Retreat, ' + englishRetreatDates(encounter.startDate, encounter.endDate) +
+    ', in Huerta Grande. A person sits near horses in a wooded clearing.'}
   breadcrumbs={[{ name: 'Encuentros', href: '/encuentros/' }]}
   breadcrumbName={'Retiro · ' + date}
   structuredData={venueName && addressLocality ? [event] : []}

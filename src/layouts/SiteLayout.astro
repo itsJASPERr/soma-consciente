@@ -26,6 +26,8 @@ interface Props {
   ogDescription?: string;
   ogImage?: string | null;
   ogImageAlt?: string;
+  englishOgImage?: string;
+  englishOgImageAlt?: string;
   ogType?: 'article' | 'website';
   breadcrumbs?: { name: string; href: string }[];
   breadcrumbName?: string;
@@ -42,6 +44,8 @@ const {
   ogDescription,
   ogImage,
   ogImageAlt,
+  englishOgImage,
+  englishOgImageAlt,
   ogType = 'website',
   breadcrumbs = [],
   breadcrumbName = title ?? somaName,
@@ -53,11 +57,11 @@ const barePath = unlocalizedPath(canonical.pathname);
 const suppliedImage = mediaUrl(ogImage ?? undefined);
 const englishCover = suppliedImage ? englishSocialCovers[suppliedImage] : undefined;
 const customCover = locale === 'en'
-  ? englishCover && path(englishCoverPath(englishCover.name))
+  ? englishOgImage ?? (englishCover && path(englishCoverPath(englishCover.name)))
   : suppliedImage?.startsWith('/') ? suppliedImage : undefined;
 const socialImage = new URL(customCover ?? path(locale === 'en' ? '/og/soma-consciente-en.png' : '/og/soma-consciente.png'), Astro.site);
 const socialImageAlt = customCover && ogImageAlt
-  ? ogImageAlt
+  ? locale === 'en' ? englishOgImageAlt ?? ogImageAlt : ogImageAlt
   : 'Emblema de SOMA CONSCIENTE sobre un fondo claro';
 const imageTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const socialImageType = imageTypes[socialImage.pathname.split('.').pop()?.toLowerCase() ?? ''];

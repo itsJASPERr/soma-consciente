@@ -112,7 +112,8 @@ for (const { pathname } of englishPages) {
   if (pathname.startsWith('/en/encuentros/retiro-')) {
     const month = pathname.includes('enero') ? 'January' : 'February';
     assert.match(metadata('og:title'), new RegExp(month));
-    assert.equal(cover.pathname, englishCoverPath('retreat-with-horses'));
+    assert.equal(cover.pathname, englishCoverPath(pathname.split('/').filter(Boolean).at(-1)));
+    assert.match(metadata('og:image:alt'), new RegExp(month));
   }
 }
 for (const [path, mime] of images) {
