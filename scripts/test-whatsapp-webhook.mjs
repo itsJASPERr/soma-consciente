@@ -292,9 +292,9 @@ try {
     replies: [],
     replies_enabled: false,
     messages: [
-      { wa_message_id: 'newer-same-second', from_wa_id: '5491100000002', wa_timestamp: '300', text_body: '  después  ', reply_until: null },
-      { wa_message_id: 'same-second-early', from_wa_id: '5491100000003', wa_timestamp: '300', text_body: null, reply_until: null },
-      { wa_message_id: 'older', from_wa_id: '5491100000001', wa_timestamp: '100', text_body: 'primero', reply_until: null },
+      { wa_message_id: 'newer-same-second', from_wa_id: '5491100000002', wa_timestamp: '300', text_body: '  después  ', business_phone_number_id: null, reply_until: null },
+      { wa_message_id: 'same-second-early', from_wa_id: '5491100000003', wa_timestamp: '300', text_body: null, business_phone_number_id: null, reply_until: null },
+      { wa_message_id: 'older', from_wa_id: '5491100000001', wa_timestamp: '100', text_body: 'primero', business_phone_number_id: null, reply_until: null },
     ],
   });
   database.exec('DELETE FROM whatsapp_inbound_messages');
@@ -389,11 +389,13 @@ try {
   const freshIdOnly = { ...identifierOnly, id: 'wamid.REPLY_BSUID', timestamp: String(now-60) };
   const stale = { ...textMessage, id: 'wamid.STALE_WINDOW', from: '15550001002', timestamp: String(now-86_410) };
   const wrongNumber = { ...stale, id: 'wamid.OTHER_NUMBER', timestamp: String(now-30) };
-  assert.equal((await post(envelope([fresh, freshIdOnly, stale]))).status, 200);
+  const future = { ...fresh, id: 'wamid.FUTURE_WINDOW', timestamp: String(now+3600) };
+  assert.equal((await post(envelope([fresh, freshIdOnly, stale, future]))).status, 200);
   assert.equal((await post(envelope([wrongNumber], { metadata: { phone_number_id: '654321' } }))).status, 200);
   assert.equal(database.prepare('SELECT business_phone_number_id FROM whatsapp_inbound_messages WHERE wa_message_id = ?')
     .get(fresh.id).business_phone_number_id, '123456');
   insert.run('legacy', '15550001004', String(now-60), 'text', 'legacy', '{}', '2026-11-26T12:00:02.000Z');
+  insert.run('legacy-same-sender', stale.from, String(now-15), 'text', 'legacy', '{}', '2026-11-26T12:00:02.000Z');
 
   const allowed = {
     ...gated, WHATSAPP_REPLIES_ENABLED: 'true', WHATSAPP_PHONE_NUMBER_ID: '123456', WHATSAPP_TOKEN: 'token-fixture',
@@ -450,6 +452,8 @@ try {
     assert.equal((await submit(request, gated)).status, 503);
     assert.equal((await submit(input(stale.id))).status, 409);
     assert.equal((await submit(input(wrongNumber.id))).status, 404);
+    assert.equal((await submit(input(future.id))).status, 404);
+    assert.equal((await submit(input('legacy'))).status, 404);
     assert.equal((await submit(input('unknown'))).status, 404);
     assert.equal((await submit(input(fresh.id, 'x'.repeat(4097)))).status, 400);
     assert.equal(calls.length, 0);
@@ -483,7 +487,17 @@ try {
     });
     const failed = input(freshIdOnly.id);
     const failedResponse = await (await submit(failed)).json();
-    assert.equal(failedResponse.reply.status, 'failed');
+    const expectedFailure = {
+      request_id: failed.request_id,
+      in_reply_to: failed.in_reply_to,
+      text_body: failed.text,
+      status: 'failed',
+      created_at: failedResponse.reply.created_at,
+      meta_http_status: 401,
+      meta_error_code: 190,
+      meta_error_subcode: 463,
+    };
+    assert.deepEqual(failedResponse.reply, expectedFailure);
     assert.equal(JSON.stringify(failedResponse).includes('private fixture'), false);
     assert.deepEqual({ ...database.prepare(
       'SELECT meta_http_status, meta_error_code, meta_error_subcode FROM whatsapp_outbound_replies WHERE request_id = ?',
@@ -491,17 +505,20 @@ try {
     assert.equal(calls[1].recipient, freshIdOnly.from_user_id);
     assert.equal(calls[1].to, undefined);
     outcome = 'unknown';
-    const uncertain = input('legacy');
+    const uncertain = input(fresh.id);
     assert.equal((await (await submit(uncertain)).json()).reply.status, 'unknown');
     assert.equal((await (await submit(uncertain)).json()).reply.status, 'unknown');
     assert.equal(calls.length, 3);
     const inboxAfter = await (await listMessages({ request:authed, env:allowed })).json();
     assert.equal(inboxAfter.replies_enabled, true);
     assert.deepEqual(inboxAfter.replies.map(reply => reply.status), ['accepted','failed','unknown']);
+    assert.deepEqual(inboxAfter.replies.find(reply => reply.request_id === failed.request_id), expectedFailure);
     assert.equal(inboxAfter.messages.find(message => message.wa_message_id === fresh.id).reply_until, now+86_280);
     assert.equal(inboxAfter.messages.find(message => message.wa_message_id === wrongNumber.id).reply_until, null);
+    assert.equal(inboxAfter.messages.find(message => message.wa_message_id === wrongNumber.id).business_phone_number_id, '654321');
     assert.equal(inboxAfter.messages.find(message => message.wa_message_id === stale.id).reply_until, now-10);
-    assert.ok(inboxAfter.messages.find(message => message.wa_message_id === 'legacy').reply_until > now);
+    assert.equal(inboxAfter.messages.find(message => message.wa_message_id === future.id).reply_until, null);
+    assert.equal(inboxAfter.messages.find(message => message.wa_message_id === 'legacy').reply_until, null);
 
     outcome = 'redirect';
     const redirected = input(fresh.id);
