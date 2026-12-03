@@ -32,11 +32,13 @@ assert.match(englishRetreat, /data-language-switch[^>]*href="\/es\/encuentros\/r
 assert.match(englishRetreat, /href="\/en\/equipo\/"/);
 assert.match(englishRetreat, /src="\/media\/retreat\/reels\/music-en\.vtt" srclang="en"/);
 assert.match(spanishRetreat, /\$610\.000/);
+assert.match(spanishRetreat, /Desde \$610\.000\. Valores en pesos argentinos\./);
 assert.match(spanishRetreat, /src="\/media\/retreat\/reels\/musica\.vtt" srclang="es"/);
 assert.match(spanishRetreat, /href="\/es\/equipo\/"/);
 assert.match(page('en'), /og:image" content="https:\/\/soma-consciente\.com\/og\/soma-consciente-en\.png"/);
 assert.ok(existsSync('dist/og/soma-consciente-en.png'));
 assert.match(page('en/acompanamiento'), /USD 13 per month/);
+assert.match(page('es/acompanamiento'), /ARS 20\.000 por mes/);
 assert.match(page('en/aulas/nicole'), /name="robots" content="noindex"/);
 assert.match(page('en/aulas/jasper/musica-medicina/escuchar/que-es-la-musica'), /Listening Beyond Songs/);
 assert.ok(!existsSync('dist/en/mensajes/index.html'), 'The protected inbox must not be exported under a language prefix.');

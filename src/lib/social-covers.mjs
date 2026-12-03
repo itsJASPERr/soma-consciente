@@ -1,7 +1,7 @@
 export const socialWidth = 1200;
 export const socialHeight = 630;
 
-export const englishSocialCovers = {
+export const socialPhotos = {
   '/media/photography/circulo-de-integracion.webp': {
     name: 'integration-circle',
     crop: { left: 0, top: 530, width: 1200, height: 630 },
@@ -14,7 +14,8 @@ export const englishSocialCovers = {
   '/media/retreat/caminata-en-el-campo.webp': { name: 'team', position: 'centre' },
 };
 
-export const englishCoverPath = name => '/og/en/' + name + '.jpg';
+export const socialPhotoPath = name => '/og/photos/' + name + '.jpg';
+export const retreatCoverPath = (locale, slug) => '/og/' + locale + '/' + slug + '.jpg';
 
 const englishCalendar = new Intl.DateTimeFormat('en-US', {
   month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',

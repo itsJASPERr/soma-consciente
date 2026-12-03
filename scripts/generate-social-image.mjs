@@ -7,7 +7,7 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import sharp from 'sharp';
-import { englishCoverPath, englishRetreatDates, englishSocialCovers, socialWidth as width, socialHeight as height } from '../src/lib/social-covers.mjs';
+import { englishRetreatDates, retreatCoverPath, socialPhotoPath, socialPhotos, socialWidth as width, socialHeight as height } from '../src/lib/social-covers.mjs';
 import { retreatEditions } from '../src/lib/offerings.ts';
 
 const emblemPath = resolve('public/media/soma-original-emblem.png');
@@ -42,7 +42,7 @@ const art = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http:/
 <text x="586" y="535" fill="#a96d55" font-family="'DejaVu Sans', sans-serif" font-size="18" letter-spacing="3">UN CAMINO DE PRESENCIA Y CONSCIENCIA</text>
 </svg>`;
 await mkdir(dirname(output), {recursive: true});
-const emblem = await sharp(emblemPath).resize({width:505, height:400, fit:'contain'})
+const emblem = await sharp(emblemPath).resize({ width: 505, height: 400, fit: 'contain', background: '#00000000' })
   .png().toBuffer();
 await sharp({create:{width,height,channels:4,background:'#f7f1e8'}})
   .composite([
@@ -56,43 +56,45 @@ const englishArt = art
   .replace('Cuatro caminos, un mismo núcleo.', 'Four paths, one shared purpose.')
   .replace('Aprender · Practicar · Integrar', 'Learn · Practice · Integrate')
   .replace('UN CAMINO DE PRESENCIA Y CONSCIENCIA', 'A PATH OF PRESENCE AND AWARENESS');
-const englishEmblem = await sharp(emblemPath)
-  .resize({ width: 505, height: 400, fit: 'contain', background: '#00000000' })
-  .png().toBuffer();
 await sharp({create:{width,height,channels:4,background:'#f7f1e8'}})
-  .composite([{input: Buffer.from(englishArt),top:0,left:0},{input:englishEmblem,top:108,left:53}])
+  .composite([{input: Buffer.from(englishArt),top:0,left:0},{input:emblem,top:108,left:53}])
   .png({compressionLevel:9,palette:false})
   .toFile(resolve('public/og/soma-consciente-en.png'));
 
-await mkdir(resolve('public/og/en'), { recursive: true });
-await Promise.all(Object.entries(englishSocialCovers).map(([source, { name, position, crop }]) => {
+await Promise.all(['en', 'es', 'photos'].map(folder => mkdir(resolve('public/og', folder), { recursive: true })));
+await Promise.all(Object.entries(socialPhotos).map(([source, { name, position, crop }]) => {
   const photo = sharp(resolve('public' + source)).autoOrient();
   if (crop) photo.extract(crop);
   return photo
     .resize({ width, height, fit: 'cover', position })
     .jpeg({ quality: 84, mozjpeg: true })
-    .toFile(resolve('public' + englishCoverPath(name)));
+    .toFile(resolve('public' + socialPhotoPath(name)));
 }));
 
 const retreatPhoto = resolve('public/media/retreat/caballos-en-el-bosque.webp');
-for (const edition of retreatEditions) {
-  const dates = englishRetreatDates(edition.startDate, edition.endDate);
+const safe = value => value.replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
+await Promise.all(retreatEditions.flatMap(edition => {
   const venue = edition.venue ?? '';
-  const safe = value => value.replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
-  const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+  const copy = [
+    { locale: 'es', title: 'Retiro SOMA', dates: edition.when },
+    { locale: 'en', title: 'SOMA Retreat', dates: englishRetreatDates(edition.startDate, edition.endDate) },
+  ];
+  return copy.map(({ locale, title, dates }) => {
+    const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
   <defs><linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
     <stop offset=".18" stop-color="#101f18" stop-opacity="0"/>
     <stop offset=".68" stop-color="#101f18" stop-opacity=".82"/>
     <stop offset="1" stop-color="#101f18"/>
   </linearGradient></defs>
   <rect width="${width}" height="${height}" fill="url(#shade)"/>
-  <text x="72" y="380" fill="#f8ecd8" font-family="Georgia, serif" font-size="78">SOMA Retreat</text>
+  <text x="72" y="380" fill="#f8ecd8" font-family="Georgia, serif" font-size="78">${safe(title)}</text>
   <text x="76" y="451" fill="#f8ecd8" font-family="Georgia, serif" font-size="43">${safe(dates)}</text>
   <text x="77" y="501" fill="#fae1ad" font-family="Arial, sans-serif" font-size="25">${safe(venue)}</text>
   <text x="77" y="557" fill="#f8ecd8" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">SOMA CONSCIENTE</text>
   </svg>`;
-  await sharp(retreatPhoto).resize({ width, height, fit: 'cover' })
-    .composite([{ input: Buffer.from(overlay) }])
-    .jpeg({ quality: 87, mozjpeg: true })
-    .toFile(resolve('public' + englishCoverPath(edition.pageSlug)));
-}
+    return sharp(retreatPhoto).resize({ width, height, fit: 'cover' })
+      .composite([{ input: Buffer.from(overlay) }])
+      .jpeg({ quality: 87, mozjpeg: true })
+      .toFile(resolve('public' + retreatCoverPath(locale, edition.pageSlug)));
+  });
+}));

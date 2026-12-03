@@ -10,7 +10,7 @@ import { path } from '../lib/paths';
 import { somaName, somaOrganizationId } from '../lib/site-identity';
 import { retreatPlansFor, retreatPrice, retreatRebatesFor, retreatUsdStart } from '../lib/retreat-requests';
 import { urlLocale } from '../lib/locale';
-import { englishCoverPath, englishRetreatDates } from '../lib/social-covers.mjs';
+import { retreatCoverPath, englishRetreatDates } from '../lib/social-covers.mjs';
 import { retreatReels } from '../lib/retreat-reels';
 
 interface Props {
@@ -137,11 +137,12 @@ const registrationSteps = [
   ogTitle={'Retiro SOMA · ' + date + (seoLocation ? ' · ' + seoLocation : '')}
   ogDescription={'Compartí dos días de respiración, movimiento y naturaleza' +
     (venueName ? ' en ' + venueName : '') + '. El retiro incluye cuatro círculos de integración online.'}
-  ogImage={retreatImage}
-  ogImageAlt={retreatImageAlt}
-  englishOgImage={path(englishCoverPath(encounter.pageSlug))}
-  englishOgImageAlt={'SOMA Retreat, ' + englishRetreatDates(encounter.startDate, encounter.endDate) +
-    ', in Huerta Grande. A person sits near horses in a wooded clearing.'}
+  retreatOgCard={{
+    image: path(retreatCoverPath(english ? 'en' : 'es', encounter.pageSlug)),
+    alt: english
+      ? 'SOMA Retreat, ' + englishRetreatDates(encounter.startDate, encounter.endDate) + ', in Huerta Grande. A person sits near horses in a wooded clearing.'
+      : 'Retiro SOMA, ' + date + ', en Huerta Grande. ' + retreatImageAlt + '.',
+  }}
   breadcrumbs={[{ name: 'Encuentros', href: '/encuentros/' }]}
   breadcrumbName={'Retiro · ' + date}
   structuredData={venueName && addressLocality ? [event] : []}
@@ -265,7 +266,9 @@ const registrationSteps = [
         <div class="retreat-price">
           <p class="retreat-price__location">{venue}</p>
           <h2 id="inversion-title">Inversión para el retiro</h2>
-          <p class="retreat-price__currency">{english ? 'From USD ' + retreatUsdStart + '. Prices in US dollars.' : 'Elegí cómo pagar. Valores en pesos argentinos.'}</p>
+          <p class="retreat-price__currency">{english
+            ? 'From USD ' + retreatUsdStart + '. Prices in US dollars.'
+            : 'Desde ' + price(paymentPlans[0].amount) + '. Valores en pesos argentinos.'}</p>
           <div class="retreat-price__options">
             {paymentPlans.map((plan, index) => (
                 <article

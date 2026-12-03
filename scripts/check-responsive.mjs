@@ -507,7 +507,7 @@ try{
   assert.equal(new URL(page.url()).hash, '#circulos');
   await verifyRetreatCta(page.getByRole('link', { name: 'Ver fechas del retiro' }), 'listing', 'integration_page');
   await page.getByText('Una vez por semana', { exact: true }).waitFor();
-  assert.equal(await page.getByText('ARS 20.000 por mes', { exact: true }).count(), 0);
+  await page.getByText('ARS 20.000 por mes', { exact: true }).waitFor();
   const hasCircleRequests = (await page.locator('form[data-request-offering="circulos"]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasCircleRequests);
   if (hasCircleRequests) {

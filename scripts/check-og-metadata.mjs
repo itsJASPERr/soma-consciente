@@ -6,7 +6,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {socialWidth, socialHeight, englishCoverPath} from '../src/lib/social-covers.mjs';
+import {socialWidth, socialHeight, socialPhotoPath, retreatCoverPath} from '../src/lib/social-covers.mjs';
 
 const site='https://soma-consciente.com';
 const defaultCover='/og/soma-consciente.png';
@@ -31,16 +31,16 @@ const routes=[
   ['aulas/', 'Las cuatro Aulas de SOMA'],
   ['aulas/jasper/', 'Música, círculos e integración'],
   ['aulas/yanina/bienestar-integral/', 'Bienestar integral'],
-  ['encuentros/', 'Retiros SOMA en Huerta Grande', '/media/photography/encuentro-entre-los-arboles.webp'],
-  ['encuentros/retiro-enero-2027/', 'Retiro SOMA · 23 y 24 de enero de 2027 · Huerta Grande', '/media/retreat/caballos-en-el-bosque.webp'],
-  ['encuentros/retiro-febrero-2027/', 'Retiro SOMA · 15 y 16 de febrero de 2027 · Huerta Grande', '/media/retreat/caballos-en-el-bosque.webp'],
-  ['acompanamiento/', 'Círculo de integración online', '/media/photography/circulo-de-integracion.webp'],
-  ['equipo/', 'Conocé al equipo de SOMA Consciente', '/media/retreat/caminata-en-el-campo.webp'],
-  ['enfoque/', 'Conocer, sentir, integrar', '/media/photography/mountains-el-nucleo.jpg'],
-  ['nucleo/', 'El Núcleo · Donde las prácticas se encuentran', '/media/photography/mountains-el-nucleo.jpg'],
-  ['biblioteca/', 'Biblioteca', '/media/photography/pausa-de-presencia.jpg'],
-  ['biblioteca/primeros-pasos-meditacion/', 'Meditación', '/media/photography/meditacion-en-las-dunas.webp'],
-  ['biblioteca/diario-de-integracion/', 'Diario', '/media/photography/escritura-en-el-diario.webp'],
+  ['encuentros/', 'Retiros SOMA en Huerta Grande', socialPhotoPath('retreats')],
+  ['encuentros/retiro-enero-2027/', 'Retiro SOMA · 23 y 24 de enero de 2027 · Huerta Grande', retreatCoverPath('es', 'retiro-enero-2027')],
+  ['encuentros/retiro-febrero-2027/', 'Retiro SOMA · 15 y 16 de febrero de 2027 · Huerta Grande', retreatCoverPath('es', 'retiro-febrero-2027')],
+  ['acompanamiento/', 'Círculo de integración online', socialPhotoPath('integration-circle')],
+  ['equipo/', 'Conocé al equipo de SOMA Consciente', socialPhotoPath('team')],
+  ['enfoque/', 'Conocer, sentir, integrar', socialPhotoPath('cordoba-landscape')],
+  ['nucleo/', 'El Núcleo · Donde las prácticas se encuentran', socialPhotoPath('cordoba-landscape')],
+  ['biblioteca/', 'Biblioteca', socialPhotoPath('presence-practice')],
+  ['biblioteca/primeros-pasos-meditacion/', 'Meditación', socialPhotoPath('meditation')],
+  ['biblioteca/diario-de-integracion/', 'Diario', socialPhotoPath('integration-journal')],
   ['aulas/jasper/musica-medicina/escuchar/que-es-la-musica/', 'música']
 ];
 for (const [relative,title,cover=defaultCover] of routes){
@@ -76,19 +76,21 @@ for (const [relative,title,cover=defaultCover] of routes){
   console.log('✓ OG metadata '+pageUrl);
 }
 const englishDefault = '/og/soma-consciente-en.png';
-const englishPages = [...readFileSync('dist/sitemap-0.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
+const localizedPages = [...readFileSync('dist/sitemap-0.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map(match => new URL(match[1]))
-  .filter(url => url.pathname.startsWith('/en/'));
-assert.ok(englishPages.length > 0, 'No English pages in the sitemap');
+  .filter(url => /^\/(en|es)\//.test(url.pathname));
+assert.ok(localizedPages.some(page => page.pathname.startsWith('/en/')), 'No English pages in the sitemap');
+assert.ok(localizedPages.some(page => page.pathname.startsWith('/es/')), 'No Spanish pages in the sitemap');
 const images = new Map();
-for (const { pathname } of englishPages) {
+for (const { pathname } of localizedPages) {
+  const [, locale, section, slug] = pathname.split('/');
   const html = readFileSync(join('dist', pathname, 'index.html'), 'utf8');
   const metadata = key => findMeta(html, key);
   const cover = new URL(metadata('og:image'));
   assert.equal(cover.origin, site, pathname + ' OG image origin');
   assert.equal(metadata('og:url'), site + pathname);
-  assert.equal(metadata('og:locale'), 'en_US');
-  assert.equal(metadata('og:locale:alternate'), 'es_AR');
+  assert.equal(metadata('og:locale'), locale === 'en' ? 'en_US' : 'es_AR');
+  assert.equal(metadata('og:locale:alternate'), locale === 'en' ? 'es_AR' : 'en_US');
   assert.match(metadata('og:type'), /^(website|article)$/);
   assert.equal(metadata('og:image:secure_url'), cover.href);
   assert.equal(metadata('og:image:width'), String(socialWidth));
@@ -107,12 +109,14 @@ for (const { pathname } of englishPages) {
     assert.equal(metadata('og:title'), 'SOMA Consciente · Four Paths, One Shared Purpose');
     assert.equal(cover.pathname, englishDefault);
   }
-  if (pathname === '/en/acompanamiento/') assert.equal(cover.pathname, englishCoverPath('integration-circle'));
-  if (pathname === '/en/biblioteca/') assert.equal(cover.pathname, englishCoverPath('presence-practice'));
-  if (pathname.startsWith('/en/encuentros/retiro-')) {
-    const month = pathname.includes('enero') ? 'January' : 'February';
+  if (pathname === '/es/') assert.equal(cover.pathname, defaultCover);
+  if (section === 'acompanamiento') assert.equal(cover.pathname, socialPhotoPath('integration-circle'));
+  if (section === 'biblioteca' && !slug) assert.equal(cover.pathname, socialPhotoPath('presence-practice'));
+  if (section === 'encuentros' && slug.startsWith('retiro-')) {
+    const january = slug.includes('enero');
+    const month = locale === 'en' ? (january ? 'January' : 'February') : (january ? 'enero' : 'febrero');
     assert.match(metadata('og:title'), new RegExp(month));
-    assert.equal(cover.pathname, englishCoverPath(pathname.split('/').filter(Boolean).at(-1)));
+    assert.equal(cover.pathname, retreatCoverPath(locale, slug));
     assert.match(metadata('og:image:alt'), new RegExp(month));
   }
 }
@@ -122,5 +126,5 @@ for (const [path, mime] of images) {
   assert.equal(size.height, socialHeight, path + ' actual height');
   assert.equal(mime, 'image/' + size.format, path + ' actual format');
 }
-console.log('PASS: ' + englishPages.length + ' English social previews with ' + images.size +
-  ' verified 1200×630 images, plus the Spanish social previews.');
+console.log('PASS: ' + localizedPages.length + ' bilingual social previews with ' + images.size +
+  ' verified 1200×630 images.');

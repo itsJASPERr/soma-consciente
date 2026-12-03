@@ -5,7 +5,7 @@ import { analyticsEnabled } from '../lib/analytics';
 import { mediaUrl } from '../lib/media';
 import { path } from '../lib/paths';
 import { unlocalizedPath, urlLocale } from '../lib/locale';
-import { englishCoverPath, englishSocialCovers, socialWidth, socialHeight } from '../lib/social-covers.mjs';
+import { socialPhotoPath, socialPhotos, socialWidth, socialHeight } from '../lib/social-covers.mjs';
 import { somaInstagram, somaName, somaOrganizationId } from '../lib/site-identity';
 import '../styles/global.css';
 import '../styles/responsive.css';
@@ -26,8 +26,7 @@ interface Props {
   ogDescription?: string;
   ogImage?: string | null;
   ogImageAlt?: string;
-  englishOgImage?: string;
-  englishOgImageAlt?: string;
+  retreatOgCard?: { image: string; alt: string };
   ogType?: 'article' | 'website';
   breadcrumbs?: { name: string; href: string }[];
   breadcrumbName?: string;
@@ -44,8 +43,7 @@ const {
   ogDescription,
   ogImage,
   ogImageAlt,
-  englishOgImage,
-  englishOgImageAlt,
+  retreatOgCard,
   ogType = 'website',
   breadcrumbs = [],
   breadcrumbName = title ?? somaName,
@@ -55,14 +53,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const locale = urlLocale(canonical.pathname);
 const barePath = unlocalizedPath(canonical.pathname);
 const suppliedImage = mediaUrl(ogImage ?? undefined);
-const englishCover = suppliedImage ? englishSocialCovers[suppliedImage] : undefined;
-const customCover = locale === 'en'
-  ? englishOgImage ?? (englishCover && path(englishCoverPath(englishCover.name)))
-  : suppliedImage?.startsWith('/') ? suppliedImage : undefined;
+const photo = suppliedImage ? socialPhotos[suppliedImage] : undefined;
+const customCover = retreatOgCard?.image ?? (photo && path(socialPhotoPath(photo.name)));
 const socialImage = new URL(customCover ?? path(locale === 'en' ? '/og/soma-consciente-en.png' : '/og/soma-consciente.png'), Astro.site);
-const socialImageAlt = customCover && ogImageAlt
-  ? locale === 'en' ? englishOgImageAlt ?? ogImageAlt : ogImageAlt
-  : 'Emblema de SOMA CONSCIENTE sobre un fondo claro';
+const socialImageAlt = retreatOgCard?.alt ?? (customCover && ogImageAlt
+  ? ogImageAlt
+  : 'Emblema de SOMA CONSCIENTE sobre un fondo claro');
 const imageTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const socialImageType = imageTypes[socialImage.pathname.split('.').pop()?.toLowerCase() ?? ''];
 const pageTitle = title ? title + ' · ' + somaName : somaName + ' · Retiros de bienestar en Córdoba';
@@ -190,12 +186,8 @@ if (breadcrumbs.length) {
     <meta property="og:image" content={socialImage.toString()}/>
     <meta property="og:image:secure_url" content={socialImage.toString()}/>
     {socialImageType && <meta property="og:image:type" content={socialImageType}/>}
-    {(!customCover || locale === 'en') && (
-      <>
-        <meta property="og:image:width" content={String(socialWidth)}/>
-        <meta property="og:image:height" content={String(socialHeight)}/>
-      </>
-    )}
+    <meta property="og:image:width" content={String(socialWidth)}/>
+    <meta property="og:image:height" content={String(socialHeight)}/>
     <meta property="og:image:alt" content={socialImageAlt}/>
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content={socialTitle}/>

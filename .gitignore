@@ -6,6 +6,8 @@ dist/
 /public/og/soma-consciente.png
 /public/og/soma-consciente-en.png
 /public/og/en/
+/public/og/es/
+/public/og/photos/
 /test-results/
 /.wrangler/
 .env

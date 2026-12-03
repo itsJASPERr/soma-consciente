@@ -45,7 +45,7 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
         <h1 id="circulo-title">{circle.title}</h1>
         <p class="journey-lead">{circle.description}</p>
         {circle.when && <p class="circle-frequency">{circle.when}</p>}
-        {english && circle.details && <p>USD {circleUsdMonthly} per month</p>}
+        {circle.details && <p>{english ? 'USD ' + circleUsdMonthly + ' per month' : circle.details}</p>}
         <div class="offering__action">
           {requestsEnabled ? (
             <button class="btn circle-request-button" type="button" hidden
