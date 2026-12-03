@@ -8,7 +8,8 @@ import { offeringUrl, retreatEditions } from '../lib/offerings';
 import { analyticsEnabled, retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
 import { somaName, somaOrganizationId } from '../lib/site-identity';
-import { retreatPaymentPlans as paymentPlans, retreatPrice as price, retreatRebates } from '../lib/retreat-requests';
+import { retreatPlansFor, retreatPrice, retreatRebatesFor, retreatUsdStart } from '../lib/retreat-requests';
+import { urlLocale } from '../lib/locale';
 import { retreatReels } from '../lib/retreat-reels';
 
 interface Props {
@@ -17,6 +18,9 @@ interface Props {
 }
 
 const { encounter, requestState } = Astro.props;
+const english = urlLocale(Astro.url.pathname) === 'en';
+const paymentPlans = retreatPlansFor(english);
+const price = (amount: number) => retreatPrice(amount, english);
 const registrationUrl = offeringUrl(encounter);
 const whatsappUrl = registrationUrl?.startsWith('https://wa.me/') ? registrationUrl : undefined;
 const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
@@ -257,7 +261,7 @@ const registrationSteps = [
         <div class="retreat-price">
           <p class="retreat-price__location">{venue}</p>
           <h2 id="inversion-title">Inversión para el retiro</h2>
-          <p class="retreat-price__currency">Elegí cómo pagar. Valores en pesos argentinos.</p>
+          <p class="retreat-price__currency">{english ? 'From USD ' + retreatUsdStart + '. Prices in US dollars.' : 'Elegí cómo pagar. Valores en pesos argentinos.'}</p>
           <div class="retreat-price__options">
             {paymentPlans.map((plan, index) => (
                 <article
@@ -295,7 +299,7 @@ const registrationSteps = [
           <div class="retreat-discounts">
             <h3>Promociones</h3>
             <dl>
-              {retreatRebates.map(rebate => (
+              {retreatRebatesFor(english).map(rebate => (
                 <div><dt>{rebate.discount}</dt><dd>{rebate.label}</dd></div>
               ))}
             </dl>

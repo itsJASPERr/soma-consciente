@@ -1,6 +1,7 @@
 {
   "version": 1,
   "include": [
+    "/",
     "/api/waitlist",
     "/api/retreat-requests",
     "/api/retreat-requests/",

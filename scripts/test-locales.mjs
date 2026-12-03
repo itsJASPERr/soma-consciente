@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { onRequestGet } from '../functions/index.ts';
+
+const origin = 'https://soma-consciente.com';
+for (const [language, locale] of [
+  ['es-AR,en;q=0.8', 'es'],
+  ['en-US,es;q=0.7', 'en'],
+  ['fr-FR,es;q=0.8,en;q=0.6', 'es'],
+  ['es;q=0,en;q=0.5', 'en'],
+  ['fr-FR', 'en'],
+  [undefined, 'en'],
+]) {
+  const request = new Request(origin + '/?utm_source=locale-test', {
+    headers: language ? { 'Accept-Language': language } : {},
+  });
+  const response = onRequestGet({ request });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('Location'), origin + '/' + locale + '/?utm_source=locale-test');
+  assert.equal(response.headers.get('Vary'), 'Accept-Language');
+}
+
+const page = path => readFileSync('dist/' + path + '/index.html', 'utf8');
+const retreat = '/encuentros/retiro-enero-2027/';
+const englishRetreat = page('en' + retreat);
+const spanishRetreat = page('es' + retreat);
+assert.match(englishRetreat, /<html lang="en"/);
+assert.match(englishRetreat, /<title>Retreat in Huerta Grande · January 23–24, 2027 · SOMA CONSCIENTE<\/title>/);
+assert.match(englishRetreat, /From USD 400/);
+assert.doesNotMatch(englishRetreat, /\$610\.000|pesos argentinos/);
+assert.match(englishRetreat, /data-language-switch[^>]*href="\/es\/encuentros\/retiro-enero-2027\/"/);
+assert.match(englishRetreat, /href="\/en\/equipo\/"/);
+assert.match(spanishRetreat, /\$610\.000/);
+assert.match(spanishRetreat, /href="\/es\/equipo\/"/);
+assert.match(page('en'), /og:image" content="https:\/\/soma-consciente\.com\/og\/soma-consciente-en\.png"/);
+assert.ok(existsSync('dist/og/soma-consciente-en.png'));
+assert.match(page('en/acompanamiento'), /USD 13 per month/);
+assert.match(page('en/aulas/nicole'), /name="robots" content="noindex"/);
+assert.match(page('en/aulas/jasper/musica-medicina/escuchar/que-es-la-musica'), /Listening Beyond Songs/);
+assert.ok(!existsSync('dist/en/mensajes/index.html'), 'The protected inbox must not be exported under a language prefix.');
+
+console.log('PASS: browser locale selection, localized routes, USD and ARS pricing, social tags, learning content, and protected inbox.');

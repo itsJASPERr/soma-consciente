@@ -3,12 +3,16 @@ import Brand from './Brand.astro';
 import { Icon } from 'astro-icon/components';
 import { retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
+import { unlocalizedPath, urlLocale } from '../lib/locale';
 
 interface Props {
   reveal?: boolean;
 }
 
 const { reveal = false } = Astro.props;
+const locale = urlLocale(Astro.url.pathname) ?? 'es';
+const alternate = locale === 'en' ? 'es' : 'en';
+const localePath = ['/404.html', '/mensajes/'].includes(Astro.url.pathname) ? '/' : unlocalizedPath(Astro.url.pathname);
 const links = [
   { label: 'Encuentros', href: '/encuentros/' },
   { label: 'Círculos', href: '/acompanamiento/#circulos' },
@@ -36,8 +40,10 @@ const links = [
       <summary aria-label="Abrir menú de navegación">Menú <Icon name="iconoir:menu" size={20} aria-hidden="true"/></summary>
       <nav aria-label="Navegación móvil">
         {links.map((link) => <a href={path(link.href)}>{link.label}</a>)}
+        <a data-language-switch href={path('/' + alternate + localePath)} lang={alternate} hreflang={alternate}>{locale === 'en' ? 'Español' : 'English'}</a>
       </nav>
     </details>
+    <a class="header-language" data-language-switch href={path('/' + alternate + localePath)} lang={alternate} hreflang={alternate}>{locale === 'en' ? 'ES' : 'EN'}<span class="language-label">{locale === 'en' ? ' · Español' : ' · English'}</span></a>
   </div>
 </header>
 <script is:inline>
@@ -46,6 +52,12 @@ const links = [
     if (!header) return;
 
     const menu = header.querySelector('.mobile-nav');
+    for (const link of header.querySelectorAll('[data-language-switch]')) {
+      const url = new URL(link.href);
+      url.search = location.search;
+      url.hash = location.hash;
+      link.href = url.href;
+    }
     menu?.querySelector('nav')?.addEventListener('click', event => {
       if (event.target instanceof Element && event.target.closest('a')) menu.open = false;
     });
@@ -106,6 +118,9 @@ const links = [
 </script>
 
 <style>
+  .header-language { color: inherit; font-weight: 700; white-space: nowrap; }
+  .language-label { position: absolute; clip-path: inset(50%); }
+  @media (max-width: 1150px) { .header-language { display: none; } }
   .site-header { transition: transform .25s ease, opacity .55s ease; }
   .site-header[data-over-home-hero] {
     background-color: color-mix(in srgb, light-dark(var(--paper), var(--cream)) 50%, transparent);

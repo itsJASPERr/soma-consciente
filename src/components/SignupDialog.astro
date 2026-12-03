@@ -2,8 +2,9 @@
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js/min';
 import { offeringConsentText } from '../lib/waitlist-consent';
 import { analyticsEnabled, circleCta, retreatCta } from '../lib/analytics';
-import { retreatPaymentPlans, retreatPrice, retreatRebates, undecidedPayment } from '../lib/retreat-requests';
+import { retreatPlansFor, retreatPrice, retreatRebatesFor, undecidedPaymentFor } from '../lib/retreat-requests';
 import { path } from '../lib/paths';
+import { urlLocale } from '../lib/locale';
 
 type RequestOptions = { href: string; receiptPage?: boolean } & (
   { kind: 'waitlist' } |
@@ -15,21 +16,24 @@ interface Props {
 }
 
 const { request } = Astro.props;
+const locale = urlLocale(Astro.url.pathname);
+const english = locale === 'en';
+const localRequestPath = request ? (locale ? '/' + locale : '') + request.href + 'solicitud/' : undefined;
 const retreat = request?.kind === 'retreat' ? request : undefined;
 const offeringRequest = request?.kind === 'waitlist' ? undefined : request;
 const waitlistReturn = request?.kind === 'waitlist' ? path('/#programa-online') : undefined;
 
 const collectsSignups = import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
 
-const regionNames = new Intl.DisplayNames('es', { type: 'region' });
+const regionNames = new Intl.DisplayNames(english ? 'en' : 'es', { type: 'region' });
 const defaultCountry = 'AR';
 const defaultDialingCode = getCountryCallingCode(defaultCountry);
 const countries = getCountries()
   .map(code => ({ code, name: regionNames.of(code) ?? code, dialingCode: getCountryCallingCode(code) }))
-  .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'es'));
 ---
 {request?.receiptPage && (
-  <script is:inline define:vars={{ requestPath: request.href + 'solicitud/', isWaitlist: request.kind === 'waitlist' }}>
+  <script is:inline define:vars={{ requestPath: localRequestPath, isWaitlist: request.kind === 'waitlist' }}>
     const requestState = history.state?.somaRequest ?? history.state?.somaRetreat;
     if (!(isWaitlist ? requestState?.waitlistReceived : requestState?.receipt?.reference)) {
       history.replaceState(history.state, '', requestPath + location.search);
@@ -55,25 +59,25 @@ const countries = getCountries()
           <fieldset class="program-signup__payment">
             <legend>Preferencia de pago</legend>
             <div class="program-signup__plans">
-              {retreatPaymentPlans.map(plan => (
+              {retreatPlansFor(english).map(plan => (
                 <label class="program-signup__choice">
                   <input type="radio" name="payment-plan" value={plan.id} />
                   <span>
                     <span class="program-signup__choice-label">{plan.label}</span>
-                    <strong>{plan.payments > 1 ? plan.payments + ' × ' : ''}{retreatPrice(plan.amount)}</strong>
-                    {plan.payments > 1 && <small>Total {retreatPrice(plan.payments * plan.amount)}</small>}
+                    <strong>{plan.payments > 1 ? plan.payments + ' × ' : ''}{retreatPrice(plan.amount, english)}</strong>
+                    {plan.payments > 1 && <small>Total {retreatPrice(plan.payments * plan.amount, english)}</small>}
                   </span>
                 </label>
               ))}
               <label class="program-signup__choice program-signup__choice--undecided">
-                <input type="radio" name="payment-plan" value={undecidedPayment} checked />
+                <input type="radio" name="payment-plan" value={undecidedPaymentFor(english)} checked />
                 <span>Todavía no decidí</span>
               </label>
             </div>
           </fieldset>
           <fieldset class="program-signup__promotions">
             <legend>Promociones que querés consultar <span>Opcional</span></legend>
-            {retreatRebates.map(rebate => (
+            {retreatRebatesFor(english).map(rebate => (
               <label class="program-signup__choice">
                 <input type="checkbox" name="rebates" value={rebate.id} />
                 <span><strong>{rebate.discount}</strong><small>{rebate.label}</small></span>
@@ -102,7 +106,7 @@ const countries = getCountries()
               type="button"
               aria-controls="program-launch-country-picker"
               aria-expanded="false"
-              aria-label={'Código de país, ' + regionNames.of(defaultCountry) + ' (+' + defaultDialingCode + ')'}
+              aria-label={(english ? 'Country code, ' : 'Código de país, ') + regionNames.of(defaultCountry) + ' (+' + defaultDialingCode + ')'}
             >
               <span id="program-launch-country-code">{defaultCountry} +{defaultDialingCode}</span>
             </button>
@@ -121,7 +125,7 @@ const countries = getCountries()
               autocapitalize="none"
               spellcheck="false"
             />
-            <ul id="program-launch-country-options" class="program-signup__country-options" role="listbox" aria-label="Países y prefijos">
+            <ul id="program-launch-country-options" class="program-signup__country-options" role="listbox" aria-label="Países y prefijos" data-notranslate>
               {countries.map(({ code, name, dialingCode }) => (
                 <li
                   id={'program-launch-option-' + code}
@@ -184,7 +188,7 @@ const countries = getCountries()
     waitlistConsentVersion,
   } from '../lib/waitlist-consent';
 
-  import { retreatPaymentLabel, retreatPaymentPlans, retreatRebates, retreatReference, undecidedPayment } from '../lib/retreat-requests';
+  import { retreatPaymentLabel, retreatPaymentPlans, retreatRebatesFor, retreatReference, undecidedPaymentFor } from '../lib/retreat-requests';
 
   type SignupChannel = 'whatsapp' | 'email';
   type RequestReceipt = { reference: string; channel: SignupChannel; paymentPlan?: string | null; rebates?: string[] };
@@ -225,6 +229,8 @@ const countries = getCountries()
   const consentField = document.querySelector<HTMLElement>('#program-launch-contact-consent');
   const contactConsent = consentField?.querySelector<HTMLInputElement>('input[type="checkbox"]');
   const consentCopy = consentField?.querySelector('span');
+  const english = document.documentElement.lang === 'en';
+  const copy = (spanish: string, translated: string) => english ? translated : spanish;
   const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
   const paymentOptions = [...(form?.querySelectorAll<HTMLInputElement>('input[name="payment-plan"]') ?? [])];
   const scrollBody = dialog?.querySelector<HTMLElement>('.program-signup__body');
@@ -266,7 +272,7 @@ const countries = getCountries()
       selectedOption = option;
       option.setAttribute('aria-selected', 'true');
       countryCode.textContent = option.dataset.country + ' +' + option.dataset.dialingCode;
-      countryToggle.setAttribute('aria-label', 'Código de país, ' + option.textContent?.trim());
+      countryToggle.setAttribute('aria-label', copy('Código de país, ', 'Country code, ') + option.textContent?.trim());
       contact.setCustomValidity('');
     };
 
@@ -378,8 +384,8 @@ const countries = getCountries()
       contact.setCustomValidity('');
       contact.type = isWhatsApp ? 'tel' : 'email';
       contact.autocomplete = isWhatsApp ? 'tel-national' : 'email';
-      contact.placeholder = isWhatsApp ? 'Tu número' : 'tu@correo.com';
-      label.textContent = isWhatsApp ? 'Tu número de WhatsApp' : 'Tu correo electrónico';
+      contact.placeholder = isWhatsApp ? copy('Tu número', 'Your number') : copy('tu@correo.com', 'you@example.com');
+      label.textContent = isWhatsApp ? copy('Tu número de WhatsApp', 'Your WhatsApp number') : copy('Tu correo electrónico', 'Your email address');
       closeCountryPicker();
       countryField.hidden = !isWhatsApp;
       field.dataset.channel = channel;
@@ -405,17 +411,19 @@ const countries = getCountries()
       const isProgramWaitlist = trigger.hasAttribute('data-program-waitlist');
       dialog.toggleAttribute('data-program-open', isProgramWaitlist);
       title.textContent = isProgramWaitlist
-        ? trigger.dataset.signupTitle || 'Nuestro programa online'
-        : trigger.dataset.signupAction || 'Participar en SOMA';
+        ? trigger.dataset.signupTitle || copy('Nuestro programa online', 'Our online program')
+        : trigger.dataset.signupAction || copy('Participar en SOMA', 'Take part in SOMA');
       offeringLabel.textContent = isProgramWaitlist
         ? trigger.dataset.signupIntro || ''
         : trigger.dataset.signupTitle || '';
       offeringLabel.hidden = false;
       submit.textContent = isProgramWaitlist
-        ? trigger.dataset.signupAction || 'Avisame cuando esté listo'
-        : 'Enviar solicitud';
-      consentCopy.textContent = isProgramWaitlist ? waitlistConsentText : offeringConsentText;
-      const payment = paymentOptions.find(option => option.value === (trigger.dataset.paymentPlan || undecidedPayment));
+        ? trigger.dataset.signupAction || copy('Avisame cuando esté listo', 'Let me know when it’s ready')
+        : copy('Enviar solicitud', 'Send request');
+      consentCopy.textContent = isProgramWaitlist
+        ? copy(waitlistConsentText, 'I agree that SOMA CONSCIENTE may store my name and contact details and use my chosen contact method to tell me about the program and its products.')
+        : copy(offeringConsentText, 'I agree that SOMA CONSCIENTE may store my name and contact details to respond to this request using my chosen contact method.');
+      const payment = paymentOptions.find(option => option.value === (trigger.dataset.paymentPlan || undecidedPaymentFor(english)));
       if (payment) payment.checked = true;
       const usesReceipt = Boolean(form.dataset.requestOffering && trigger.dataset.offeringSignup === form.dataset.requestOffering);
       if (legal) legal.hidden = !usesReceipt;
@@ -509,28 +517,29 @@ const countries = getCountries()
     const renderReceipt = ({ reference, channel, paymentPlan, rebates }: RequestReceipt) => {
       if (!receipt || !referenceLabel) return;
       form.hidden = true;
-      title.textContent = 'Recibimos tu solicitud';
+      title.textContent = copy('Recibimos tu solicitud', 'We received your request');
       referenceLabel.textContent = reference;
       if (handoff?.dataset.url) {
         const url = new URL(handoff.dataset.url);
         const savedPlan = retreatPaymentPlans.find(plan => plan.id === paymentPlan);
-        const plan = savedPlan ? ' Mi preferencia de pago es ' + retreatPaymentLabel(savedPlan) + '.' : '';
-        const promotions = retreatRebates.filter(rebate => rebates?.includes(rebate.id));
+        const plan = savedPlan ? copy(' Mi preferencia de pago es ', ' My preferred payment plan is ') + retreatPaymentLabel(savedPlan) + '.' : '';
+        const promotions = retreatRebatesFor(Boolean(paymentPlan?.startsWith('usd_'))).filter(rebate => rebates?.includes(rebate.id));
         const rebateNote = promotions.length
-          ? ' Quisiera consultar por: ' + promotions.map(rebate => rebate.label + ' (' + rebate.discount + ')').join(' y ') + '.'
+          ? copy(' Quisiera consultar por: ', ' I’d like to ask about: ') + promotions.map(rebate => rebate.label + ' (' + rebate.discount + ')').join(copy(' y ', ' and ')) + '.'
           : '';
         const activity = form.dataset.retreatEdition
-          ? 'el retiro del ' + (opener?.dataset.retreatDate ?? '')
-          : 'participar en el círculo de integración online';
-        url.searchParams.set('text', 'Hola, Yanina. Envié mi solicitud para ' +
-          activity + '. Mi referencia es ' + reference + '.' + plan + rebateNote);
+          ? copy('el retiro del ', 'the retreat on ') + (opener?.dataset.retreatDate ?? '')
+          : copy('participar en el círculo de integración online', 'joining the online integration circle');
+        url.searchParams.set('text', copy('Hola, Yanina. Envié mi solicitud para ', 'Hi Yanina. I sent my request about ') +
+          activity + copy('. Mi referencia es ', '. My reference is ') + reference + '.' + plan + rebateNote);
         handoff.href = url.href;
       }
       receipt.hidden = false;
       const nextStep = form.dataset.retreatEdition
-        ? ' para confirmar disponibilidad y coordinar la inscripción.'
-        : ' para compartirte los horarios y los pasos para sumarte al círculo.';
-      showResult('Yanina te va a contactar por ' + (channel === 'whatsapp' ? 'WhatsApp' : 'correo electrónico') + nextStep);
+        ? copy(' para confirmar disponibilidad y coordinar la inscripción.', ' to confirm availability and arrange your registration.')
+        : copy(' para compartirte los horarios y los pasos para sumarte al círculo.', ' to share the schedule and how to join the circle.');
+      showResult(copy('Yanina te va a contactar por ', 'Yanina will contact you by ') +
+        (channel === 'whatsapp' ? 'WhatsApp' : copy('correo electrónico', 'email')) + nextStep);
       scrollBody.scrollTop = 0;
     };
 
@@ -538,8 +547,8 @@ const countries = getCountries()
       resetForm();
       form.hidden = true;
       offeringLabel.hidden = true;
-      title.textContent = 'Te anotaste en la lista';
-      showResult('Gracias. Te avisaremos por el medio que elegiste.');
+      title.textContent = copy('Te anotaste en la lista', 'You’re on the list');
+      showResult(copy('Gracias. Te avisaremos por el medio que elegiste.', 'Thank you. We’ll notify you using your chosen contact method.'));
       scrollBody.scrollTop = 0;
     };
 
@@ -567,12 +576,12 @@ const countries = getCountries()
       const offering = opener?.dataset.offeringSignup;
       const usesReceipt = Boolean(offering && offering === form.dataset.requestOffering);
       const isProgramWaitlist = opener?.hasAttribute('data-program-waitlist') === true;
-      const followUp = opener?.dataset.signupFollowUp || 'Te contactaremos por el medio que elegiste.';
+      const followUp = opener?.dataset.signupFollowUp || copy('Te contactaremos por el medio que elegiste.', 'We’ll use your chosen contact method.');
       if (submission || (!isProgramWaitlist && !offering) || !contactConsent.checked) return;
 
       const name = nameInput.value.trim();
       if (!name) {
-        nameInput.setCustomValidity('Ingresá tu nombre.');
+        nameInput.setCustomValidity(copy('Ingresá tu nombre.', 'Enter your name.'));
         nameInput.reportValidity();
         return;
       }
@@ -584,7 +593,7 @@ const countries = getCountries()
         });
         const selectedCode = selectedOption.dataset.dialingCode;
         if (!number?.isPossible() || number.countryCallingCode !== selectedCode || number.ext) {
-          contact.setCustomValidity('Ingresá un número de WhatsApp válido para el país que elegiste.');
+          contact.setCustomValidity(copy('Ingresá un número de WhatsApp válido para el país que elegiste.', 'Enter a valid WhatsApp number for the country you selected.'));
           contact.reportValidity();
           return;
         }
@@ -592,7 +601,7 @@ const countries = getCountries()
 
       if (form.dataset.collect !== 'true') {
         resetForm();
-        showResult('Vista previa completada. Los datos de esta prueba se descartaron.');
+        showResult(copy('Vista previa completada. Los datos de esta prueba se descartaron.', 'Preview complete. The test data was discarded.'));
         return;
       }
 
@@ -657,10 +666,10 @@ const countries = getCountries()
           return;
         }
         resetForm();
-        showResult('Recibimos tu solicitud. ' + followUp);
+        showResult(copy('Recibimos tu solicitud. ', 'We received your request. ') + followUp);
       } catch {
         if (currentSubmission.signal.aborted) return;
-        showResult('No pudimos guardar tu solicitud. Probá de nuevo en unos minutos.', 'error');
+        showResult(copy('No pudimos guardar tu solicitud. Probá de nuevo en unos minutos.', 'We couldn’t save your request. Try again in a few minutes.'), 'error');
       } finally {
         if (submission === currentSubmission) {
           submission = undefined;

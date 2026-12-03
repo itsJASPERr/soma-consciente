@@ -52,3 +52,11 @@ await sharp({create:{width,height,channels:4,background:'#f7f1e8'}})
   .png({compressionLevel:9,palette:false})
   .toFile(output);
 console.log('Generated SOMA OG preview: public/og/soma-consciente.png ('+width+'×'+height+')');
+const englishArt = art
+  .replace('Cuatro caminos, un mismo núcleo.', 'Four perspectives, one shared purpose.')
+  .replace('Aprender · Practicar · Integrar', 'Learn · Practice · Integrate')
+  .replace('UN CAMINO DE PRESENCIA Y CONSCIENCIA', 'A PATH OF PRESENCE AND AWARENESS');
+await sharp({create:{width,height,channels:4,background:'#f7f1e8'}})
+  .composite([{input: Buffer.from(englishArt),top:0,left:0},{input:emblem,top:108,left:53}])
+  .png({compressionLevel:9,palette:false})
+  .toFile(resolve('public/og/soma-consciente-en.png'));

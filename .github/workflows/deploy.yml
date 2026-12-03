@@ -54,6 +54,8 @@ jobs:
         run: pnpm run test:domain
       - name: Verify social link previews
         run: pnpm run test:og
+      - name: Verify language routing and English pricing
+        run: pnpm run test:locale
       - name: Responsive browser verification
         env:
           REQUIRE_WAITLIST_TRACKING: ${{ env.BUILD_WITH_WAITLIST }}

@@ -156,6 +156,23 @@ Activá `WHATSAPP_REPLIES_ENABLED=true` cuando esos valores
 correspondan al entorno. Mantené los secretos de producción fuera de las vistas
 previas. Las migraciones se aplican en el despliegue habitual de Pages.
 
+### Idiomas y precios
+
+Las páginas públicas usan rutas equivalentes bajo `/es/` y `/en/`.
+Cloudflare selecciona el idioma en la raíz con `Accept-Language` y usa inglés
+cuando el navegador no ofrece un idioma compatible. Los enlaces antiguos
+conservan su destino en español. La bandeja interna conserva su ruta protegida.
+
+Para cambios en el contenido público, actualizá también el texto correspondiente
+en `src/translations/en.json`. Las páginas, los enlaces y sus metadatos se
+localizan durante el build. Las respuestas de los formularios y los precios se
+localizan en sus componentes.
+
+La base del retiro en inglés es USD 400. Las cuotas, el descuento de carpa y
+el abono del círculo se calculan con la proporción implícita del precio base en
+ambas monedas y se redondean a dólares enteros. Confirmá esos importes
+internacionales antes de publicar la lista de precios.
+
 ### Medición del programa online
 
 En Umami, medí el embudo desde la portada hasta la lista de espera del

@@ -4,6 +4,7 @@ dist/
 /.pnpm-store/
 /package-lock.json
 /public/og/soma-consciente.png
+/public/og/soma-consciente-en.png
 /test-results/
 /.wrangler/
 .env

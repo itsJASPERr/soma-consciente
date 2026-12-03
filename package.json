@@ -16,6 +16,7 @@
     "test:whatsapp": "node --experimental-strip-types scripts/test-whatsapp-webhook.mjs",
     "db:migrate": "bash scripts/migrate-waitlist.sh",
     "test:domain": "node scripts/check-custom-domain.mjs",
+    "test:locale": "node --experimental-strip-types scripts/test-locales.mjs",
     "prebuild": "node scripts/generate-social-image.mjs",
     "predev": "node scripts/generate-social-image.mjs",
     "test:og": "node scripts/check-og-metadata.mjs"
@@ -25,7 +26,8 @@
     "astro": "7.4.13",
     "astro-icon": "^1.2.0",
     "libphonenumber-js": "^1.13.17",
-    "markdown-it": "^14.1.0"
+    "markdown-it": "^14.1.0",
+    "ultrahtml": "1.7.0"
   },
   "devDependencies": {
     "@iconify-json/iconoir": "^1.2.12",

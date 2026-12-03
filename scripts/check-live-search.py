@@ -111,9 +111,12 @@ def check_page(url):
     assert not any(NOINDEX.search(rule) for rule in directives), f'{url} is marked noindex.'
 
 
-def check_status(url, expected):
+def check_status(url, expected, language=None):
+    req = request(url)
+    if language:
+        req.add_header('Accept-Language', language)
     try:
-        with build_opener(NoRedirect()).open(request(url), timeout=12) as response:
+        with build_opener(NoRedirect()).open(req, timeout=12) as response:
             status, headers = response.status, response.headers
     except HTTPError as error:
         status, headers = error.code, error.headers
@@ -126,7 +129,7 @@ def verify():
     maps = sitemap_locations(SITEMAP_INDEX, 'sitemapindex', 'sitemap')
     pages = [page for url in maps for page in sitemap_locations(url, 'urlset', 'url')]
     assert len(pages) == len(set(pages)), 'The sitemap contains duplicate pages.'
-    assert ORIGIN + '/' in pages, 'The sitemap is missing the homepage.'
+    assert {ORIGIN + '/en/', ORIGIN + '/es/'}.issubset(pages), 'The sitemap is missing a localized homepage.'
 
     robots, _ = fetch(ORIGIN + '/robots.txt')
     policy = RobotFileParser()
@@ -135,9 +138,15 @@ def verify():
     blocked = [page for page in pages if not policy.can_fetch('Googlebot', page)]
     assert not blocked, f'robots.txt blocks sitemap pages for Googlebot: {blocked}.'
 
-    www = 'https://www.soma-consciente.com/biblioteca/'
+    for language, path in [('es-AR', '/es/'), ('en-US', '/en/'), ('fr-FR', '/en/')]:
+        headers = check_status(ORIGIN + '/', (302,), language)
+        assert urljoin(ORIGIN, headers.get('Location', '')) == ORIGIN + path
+        assert 'Accept-Language' in headers.get('Vary', '')
+    legacy = check_status(ORIGIN + '/biblioteca/', (301, 308))
+    assert urljoin(ORIGIN, legacy.get('Location', '')) == ORIGIN + '/es/biblioteca/'
+    www = 'https://www.soma-consciente.com/es/biblioteca/'
     redirect = check_status(www, (301, 308)).get('Location', '')
-    assert urljoin(www, redirect) == ORIGIN + '/biblioteca/', f'Unexpected www redirect: {redirect}'
+    assert urljoin(www, redirect) == ORIGIN + '/es/biblioteca/', f'Unexpected www redirect: {redirect}'
     check_status(f'{ORIGIN}/soma-ci-missing-{uuid4().hex}/', (404, 410))
 
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -172,6 +181,8 @@ def verify_preview(origin):
         for path in pages
         if path != dist / '404.html'
     ]
+    if is_cloudflare_preview:
+        paths = [path for path in paths if path.startswith(('en/', 'es/')) or path == 'mensajes/']
 
     def check_preview_page(path):
         url = urljoin(origin, quote(path))

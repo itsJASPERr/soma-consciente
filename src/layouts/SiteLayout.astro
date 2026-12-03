@@ -4,6 +4,7 @@ import Footer from '../components/Footer.astro';
 import { analyticsEnabled } from '../lib/analytics';
 import { mediaUrl } from '../lib/media';
 import { path } from '../lib/paths';
+import { unlocalizedPath, urlLocale } from '../lib/locale';
 import { somaInstagram, somaName, somaOrganizationId } from '../lib/site-identity';
 import '../styles/global.css';
 import '../styles/responsive.css';
@@ -46,9 +47,11 @@ const {
   structuredData = [],
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const locale = urlLocale(canonical.pathname);
+const barePath = unlocalizedPath(canonical.pathname);
 const suppliedImage = mediaUrl(ogImage ?? undefined);
 const customCover = suppliedImage?.startsWith('/') ? suppliedImage : undefined;
-const socialImage = new URL(customCover ?? path('/og/soma-consciente.png'), Astro.site);
+const socialImage = new URL(customCover ?? path(locale === 'en' ? '/og/soma-consciente-en.png' : '/og/soma-consciente.png'), Astro.site);
 const socialImageAlt = customCover && ogImageAlt
   ? ogImageAlt
   : 'Emblema de SOMA CONSCIENTE sobre un fondo claro';
@@ -59,7 +62,7 @@ const socialTitle = ogTitle ?? pageTitle;
 const socialDescription = ogDescription ?? description;
 const schemas: Record<string, unknown>[] = [...structuredData];
 
-if (canonical.pathname === '/') {
+if (barePath === '/') {
   schemas.push(
     { '@type': 'WebSite', name: somaName, url: canonical.href },
     {
@@ -88,7 +91,7 @@ if (breadcrumbs.length) {
 
 ---
 <!doctype html>
-<html lang="es">
+<html lang={locale ?? 'es'}>
   <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -162,10 +165,16 @@ if (breadcrumbs.length) {
     {noIndex
       ? <meta name="robots" content="noindex"/>
       : <link rel="canonical" href={canonical.toString()}/>}
+    {locale && !noIndex && <>
+      <link rel="alternate" hreflang="es-AR" href={new URL('/es' + barePath, Astro.site).href}/>
+      <link rel="alternate" hreflang="en" href={new URL('/en' + barePath, Astro.site).href}/>
+      <link rel="alternate" hreflang="x-default" href={new URL(barePath === '/' ? '/' : '/en' + barePath, Astro.site).href}/>
+    </>}
     <link rel="sitemap" href={path('/sitemap-index.xml')}/>
     <link rel="icon" type="image/svg+xml" href={path('/favicon.svg')}/>
     <meta property="og:type" content={ogType}/>
-    <meta property="og:locale" content="es_AR"/>
+    <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'es_AR'}/>
+    {locale && <meta property="og:locale:alternate" content={locale === 'en' ? 'es_AR' : 'en_US'}/>}
     <meta property="og:site_name" content={somaName}/>
     <meta property="og:url" content={canonical.toString()}/>
     <meta property="og:title" content={socialTitle}/>

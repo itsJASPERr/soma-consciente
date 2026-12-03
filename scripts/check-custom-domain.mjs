@@ -48,9 +48,13 @@ for (const sitemapURL of sitemapURLs) {
     assert.ok(pageHtml.includes('<link rel="canonical" href="' + page.href + '"'), 'Canonical mismatch: ' + page.href);
   }
 }
-for (const path of ['/', '/biblioteca/', '/aulas/']) {
-  assert.ok(pageURLs.has(site + path), 'The sitemap is missing ' + path);
+for (const locale of ['es', 'en']) {
+  for (const path of ['/', '/biblioteca/', '/aulas/']) {
+    assert.ok(pageURLs.has(site + '/' + locale + path), 'The sitemap is missing /' + locale + path);
+  }
 }
+const redirects = readFileSync('dist/_redirects', 'utf8');
+assert.match(redirects, /^\/encuentros\/ \/es\/encuentros\/ 301$/m);
 for (const path of ['/politica-de-privacidad/', '/terminos-y-condiciones/']) {
   assert.ok(html.includes('href="' + path + '"'), 'The footer is missing ' + path);
   assert.ok(existsSync(join('dist', path, 'index.html')), 'The footer links to a missing page: ' + path);
@@ -68,12 +72,18 @@ for (const file of files) {
   const pathname = '/' + file.split(sep).join('/').replace(/(^|\/)index\.html$/, '$1');
   const url = new URL(pathname, site).href;
   const noIndex = /<meta name="robots" content="noindex"/.test(page);
-  assert.equal(pageURLs.has(url), !noIndex, 'Sitemap indexability mismatch: ' + pathname);
+  const localized = /^\/(es|en)(\/.*)$/.exec(pathname);
+  assert.equal(pageURLs.has(url), Boolean(localized) && !noIndex, 'Sitemap indexability mismatch: ' + pathname);
 
   const schema = [...page.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)]
     .map(match => JSON.parse(match[1]));
   metadata.set(pathname, schema);
-  if (noIndex) continue;
+  if (noIndex || !localized) continue;
+  const [, locale, barePath] = localized;
+  assert.ok(page.includes('<html lang="' + locale + '"'), 'HTML language mismatch: ' + pathname);
+  for (const [language, alternate] of [['es-AR', '/es' + barePath], ['en','/en' + barePath], ['x-default',barePath === '/' ? '/' : '/en' + barePath]]) {
+    assert.ok(page.includes('hreflang="' + language + '" href="' + site + alternate + '"'), 'Missing hreflang ' + language + ': ' + pathname);
+  }
 
   for (const [label, pattern, seen] of [
     ['title', /<title>([^<]+)<\/title>/g, titles],
