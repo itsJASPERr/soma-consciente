@@ -188,6 +188,9 @@ importers:
       '@astrojs/sitemap':
         specifier: ^3.7.6
         version: 3.7.6
+      '@zernio/node':
+        specifier: ^0.2.1964
+        version: 0.2.1964
       astro:
         specifier: 7.4.13
         version: 7.4.13(@types/node@26.6.6)(esbuild@0.27.7)(yaml@2.9.1)
@@ -1218,6 +1221,10 @@ packages:
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
+
+  '@zernio/node@0.2.1964':
+    resolution: {integrity: sha512-Q6rAB8GG1bCqNBiZ/FfyVDFHuPqPhMD+0F7SosLrPx3i081J7DBOiErD/qsqZ4YvCZMUxhHvSpGA3WEl9CnNUQ==}
+    engines: {node: '>=18'}
 
   am-i-vibing@0.5.0:
     resolution: {integrity: sha512-KLcsDhqf1XRrJmJr+9I/C0EX2K+sGrAGZFgkmd84c8TJO9zJBu+/kFInjazu1KfJWFhWDKdRWkpBzEs7s35DVA==}
@@ -2734,6 +2741,8 @@ snapshots:
   '@types/unist@3.0.3': {}
 
   '@ungap/structured-clone@1.4.0': {}
+
+  '@zernio/node@0.2.1964': {}
 
   am-i-vibing@0.5.0:
     dependencies:

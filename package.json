@@ -17,12 +17,16 @@
     "db:migrate": "bash scripts/migrate-waitlist.sh",
     "test:domain": "node scripts/check-custom-domain.mjs",
     "test:locale": "node --experimental-strip-types scripts/test-locales.mjs",
+    "zernio:accounts": "node --env-file-if-exists=.env.zernio.local scripts/zernio.mjs accounts",
+    "zernio:draft": "node --env-file-if-exists=.env.zernio.local scripts/zernio.mjs draft",
+    "test:zernio": "node --test scripts/test-zernio.mjs",
     "prebuild": "node scripts/generate-social-image.mjs",
     "predev": "node scripts/generate-social-image.mjs",
     "test:og": "node scripts/check-og-metadata.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
+    "@zernio/node": "^0.2.1964",
     "astro": "7.4.13",
     "astro-icon": "^1.2.0",
     "libphonenumber-js": "^1.13.17",
