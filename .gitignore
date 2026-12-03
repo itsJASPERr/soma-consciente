@@ -5,6 +5,7 @@ dist/
 /package-lock.json
 /public/og/soma-consciente.png
 /public/og/soma-consciente-en.png
+/public/og/en/
 /test-results/
 /.wrangler/
 .env

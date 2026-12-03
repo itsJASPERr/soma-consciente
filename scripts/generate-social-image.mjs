@@ -7,9 +7,8 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import sharp from 'sharp';
+import { englishCoverPath, englishSocialCovers, socialWidth as width, socialHeight as height } from '../src/lib/social-covers.mjs';
 
-const width = 1200;
-const height = 630;
 const emblemPath = resolve('public/media/soma-original-emblem.png');
 const output = resolve('public/og/soma-consciente.png');
 
@@ -53,10 +52,23 @@ await sharp({create:{width,height,channels:4,background:'#f7f1e8'}})
   .toFile(output);
 console.log('Generated SOMA OG preview: public/og/soma-consciente.png ('+width+'×'+height+')');
 const englishArt = art
-  .replace('Cuatro caminos, un mismo núcleo.', 'Four perspectives, one shared purpose.')
+  .replace('Cuatro caminos, un mismo núcleo.', 'Four paths, one shared purpose.')
   .replace('Aprender · Practicar · Integrar', 'Learn · Practice · Integrate')
   .replace('UN CAMINO DE PRESENCIA Y CONSCIENCIA', 'A PATH OF PRESENCE AND AWARENESS');
+const englishEmblem = await sharp(emblemPath)
+  .resize({ width: 505, height: 400, fit: 'contain', background: '#00000000' })
+  .png().toBuffer();
 await sharp({create:{width,height,channels:4,background:'#f7f1e8'}})
-  .composite([{input: Buffer.from(englishArt),top:0,left:0},{input:emblem,top:108,left:53}])
+  .composite([{input: Buffer.from(englishArt),top:0,left:0},{input:englishEmblem,top:108,left:53}])
   .png({compressionLevel:9,palette:false})
   .toFile(resolve('public/og/soma-consciente-en.png'));
+
+await mkdir(resolve('public/og/en'), { recursive: true });
+await Promise.all(Object.entries(englishSocialCovers).map(([source, { name, position, crop }]) => {
+  const photo = sharp(resolve('public' + source)).autoOrient();
+  if (crop) photo.extract(crop);
+  return photo
+    .resize({ width, height, fit: 'cover', position })
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toFile(resolve('public' + englishCoverPath(name)));
+}));

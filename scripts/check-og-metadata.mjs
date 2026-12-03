@@ -5,6 +5,8 @@
 import {readFileSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
+import sharp from 'sharp';
+import {socialWidth, socialHeight, englishCoverPath} from '../src/lib/social-covers.mjs';
 
 const site='https://soma-consciente.com';
 const defaultCover='/og/soma-consciente.png';
@@ -73,4 +75,51 @@ for (const [relative,title,cover=defaultCover] of routes){
   }
   console.log('✓ OG metadata '+pageUrl);
 }
-console.log('PASS: complete Open Graph/Twitter metadata and page-specific covers with a 1200x630 default.');
+const englishDefault = '/og/soma-consciente-en.png';
+const englishPages = [...readFileSync('dist/sitemap-0.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
+  .map(match => new URL(match[1]))
+  .filter(url => url.pathname.startsWith('/en/'));
+assert.ok(englishPages.length > 0, 'No English pages in the sitemap');
+const images = new Map();
+for (const { pathname } of englishPages) {
+  const html = readFileSync(join('dist', pathname, 'index.html'), 'utf8');
+  const metadata = key => findMeta(html, key);
+  const cover = new URL(metadata('og:image'));
+  assert.equal(cover.origin, site, pathname + ' OG image origin');
+  assert.equal(metadata('og:url'), site + pathname);
+  assert.equal(metadata('og:locale'), 'en_US');
+  assert.equal(metadata('og:locale:alternate'), 'es_AR');
+  assert.match(metadata('og:type'), /^(website|article)$/);
+  assert.equal(metadata('og:image:secure_url'), cover.href);
+  assert.equal(metadata('og:image:width'), String(socialWidth));
+  assert.equal(metadata('og:image:height'), String(socialHeight));
+  assert.equal(metadata('twitter:card'), 'summary_large_image');
+  for (const key of ['title', 'description', 'image', 'image:alt']) {
+    assert.equal(metadata('twitter:' + key), metadata('og:' + key));
+  }
+  assert.ok(metadata('og:title').trim().length > 12, pathname + ' social title');
+  assert.ok(metadata('og:description').trim().length >= 40, pathname + ' social description');
+  assert.ok(metadata('og:image:alt').trim().length > 20, pathname + ' image alt text');
+  images.set(cover.pathname, metadata('og:image:type'));
+
+  if (pathname === '/en/') {
+    assert.match(html, /<title>Wellness Retreats in Córdoba, Argentina · SOMA Consciente<\/title>/);
+    assert.equal(metadata('og:title'), 'SOMA Consciente · Four Paths, One Shared Purpose');
+    assert.equal(cover.pathname, englishDefault);
+  }
+  if (pathname === '/en/acompanamiento/') assert.equal(cover.pathname, englishCoverPath('integration-circle'));
+  if (pathname === '/en/biblioteca/') assert.equal(cover.pathname, englishCoverPath('presence-practice'));
+  if (pathname.startsWith('/en/encuentros/retiro-')) {
+    const month = pathname.includes('enero') ? 'January' : 'February';
+    assert.match(metadata('og:title'), new RegExp(month));
+    assert.equal(cover.pathname, englishCoverPath('retreat-with-horses'));
+  }
+}
+for (const [path, mime] of images) {
+  const size = await sharp(join('dist', path)).metadata();
+  assert.equal(size.width, socialWidth, path + ' actual width');
+  assert.equal(size.height, socialHeight, path + ' actual height');
+  assert.equal(mime, 'image/' + size.format, path + ' actual format');
+}
+console.log('PASS: ' + englishPages.length + ' English social previews with ' + images.size +
+  ' verified 1200×630 images, plus the Spanish social previews.');
