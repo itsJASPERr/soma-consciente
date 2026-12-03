@@ -64,7 +64,14 @@ const calendar = [
   }] : []),
 ];
 ---
-<SiteLayout revealHeader openJourney noIndex={Boolean(requestState)} description="Retiros de bienestar en Casa Sabia, Huerta Grande, Córdoba, círculos de integración online y prácticas gratuitas de respiración, presencia y movimiento.">
+<SiteLayout
+  description="Retiros de bienestar en Huerta Grande, Córdoba, y círculos de integración online. Explorá prácticas de respiración, movimiento, música y presencia con SOMA."
+  ogTitle="SOMA Consciente · La consciencia se vive"
+  ogDescription="Cuatro miradas que se encuentran en la psicología, la música, el movimiento y el vínculo con los caballos. Conocé nuestros retiros y círculos de integración."
+  noIndex={Boolean(requestState)}
+  revealHeader
+  openJourney
+>
   <section class="home-hero" aria-labelledby="participation-heading">
     {heroPhoto.src && (
       <img

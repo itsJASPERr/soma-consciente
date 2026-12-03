@@ -37,7 +37,7 @@ const [venueName, venueArea] = venue.split(' · ');
 const [addressLocality, addressRegion] = (venueArea ?? '').split(', ');
 const seoLocation = addressLocality || venueName;
 const description = date + (venue ? ' en ' + venue.replace(' · ', ', ') : '') +
-  '. Dos días de respiración, movimiento y naturaleza con cuatro círculos de integración online.';
+  '. Respiración, música y experiencias con caballos, con cuatro círculos online después del retiro.';
 const event = {
   '@type': 'Event',
   name: 'Cuerpo, respiración y naturaleza',
@@ -129,6 +129,9 @@ const registrationSteps = [
 <SiteLayout
   title={(seoLocation ? 'Retiro en ' + seoLocation : 'Retiro SOMA') + ' · ' + date}
   description={description}
+  ogTitle={'Retiro SOMA · ' + date + (seoLocation ? ' · ' + seoLocation : '')}
+  ogDescription={'Compartí dos días de respiración, movimiento y naturaleza' +
+    (venueName ? ' en ' + venueName : '') + '. El retiro incluye cuatro círculos de integración online.'}
   ogImage={retreatImage}
   ogImageAlt={retreatImageAlt}
   breadcrumbs={[{ name: 'Encuentros', href: '/encuentros/' }]}

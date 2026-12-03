@@ -25,13 +25,17 @@ function findMeta(html,key){
   return match[1];
 }
 const routes=[
-  ['', 'SOMA CONSCIENTE'],
+  ['', 'SOMA Consciente · La consciencia se vive'],
+  ['aulas/', 'Las cuatro Aulas de SOMA'],
   ['aulas/jasper/', 'Música, círculos e integración'],
   ['aulas/yanina/bienestar-integral/', 'Bienestar integral'],
-  ['encuentros/', 'Huerta Grande', '/media/photography/encuentro-entre-los-arboles.webp'],
-  ['encuentros/retiro-enero-2027/', 'Huerta Grande', '/media/retreat/caballos-en-el-bosque.webp'],
-  ['encuentros/retiro-febrero-2027/', 'Huerta Grande', '/media/retreat/caballos-en-el-bosque.webp'],
+  ['encuentros/', 'Retiros SOMA en Huerta Grande', '/media/photography/encuentro-entre-los-arboles.webp'],
+  ['encuentros/retiro-enero-2027/', 'Retiro SOMA · 23 y 24 de enero de 2027 · Huerta Grande', '/media/retreat/caballos-en-el-bosque.webp'],
+  ['encuentros/retiro-febrero-2027/', 'Retiro SOMA · 15 y 16 de febrero de 2027 · Huerta Grande', '/media/retreat/caballos-en-el-bosque.webp'],
   ['acompanamiento/', 'Círculo de integración online', '/media/photography/circulo-de-integracion.webp'],
+  ['equipo/', 'Conocé al equipo de SOMA Consciente', '/media/retreat/caminata-en-el-campo.webp'],
+  ['enfoque/', 'Conocer, sentir, integrar', '/media/photography/mountains-el-nucleo.jpg'],
+  ['nucleo/', 'El Núcleo · Donde las prácticas se encuentran', '/media/photography/mountains-el-nucleo.jpg'],
   ['biblioteca/', 'Biblioteca', '/media/photography/pausa-de-presencia.jpg'],
   ['biblioteca/primeros-pasos-meditacion/', 'Meditación', '/media/photography/meditacion-en-las-dunas.webp'],
   ['biblioteca/diario-de-integracion/', 'Diario', '/media/photography/escritura-en-el-diario.webp'],
@@ -56,10 +60,17 @@ for (const [relative,title,cover=defaultCover] of routes){
   assert.equal(findMeta(html,'og:locale'),'es_AR');
   assert.equal(findMeta(html,'twitter:card'),'summary_large_image');
   assert.equal(findMeta(html,'twitter:image'),expectedImage);
+  assert.equal(findMeta(html,'twitter:title'),findMeta(html,'og:title'));
+  assert.equal(findMeta(html,'twitter:description'),findMeta(html,'og:description'));
+  assert.equal(findMeta(html,'twitter:image:alt'),findMeta(html,'og:image:alt'));
   assert.ok(findMeta(html,'og:title').toLowerCase().includes(title.toLowerCase()),
     'Unexpected og:title for '+relative);
   assert.ok(findMeta(html,'og:description').length>=40,'Short or missing OG description');
   assert.ok(findMeta(html,'og:image:alt').length>20,'Missing image alt');
+  if (relative === '') {
+    assert.match(html, /<title>SOMA CONSCIENTE · Retiros de bienestar en Córdoba<\/title>/);
+    assert.notEqual(findMeta(html,'description'),findMeta(html,'og:description'));
+  }
   console.log('✓ OG metadata '+pageUrl);
 }
 console.log('PASS: complete Open Graph/Twitter metadata and page-specific covers with a 1200x630 default.');

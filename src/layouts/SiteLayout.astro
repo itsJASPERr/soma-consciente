@@ -20,6 +20,8 @@ interface Props {
   noIndex?: boolean;
   openJourney?: boolean;
   revealHeader?: boolean;
+  ogTitle?: string;
+  ogDescription?: string;
   ogImage?: string | null;
   ogImageAlt?: string;
   ogType?: 'article' | 'website';
@@ -34,6 +36,8 @@ const {
   noIndex = false,
   openJourney = false,
   revealHeader = false,
+  ogTitle,
+  ogDescription,
   ogImage,
   ogImageAlt,
   ogType = 'website',
@@ -50,7 +54,9 @@ const socialImageAlt = customCover && ogImageAlt
   : 'Emblema de SOMA CONSCIENTE sobre un fondo claro';
 const imageTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const socialImageType = imageTypes[socialImage.pathname.split('.').pop()?.toLowerCase() ?? ''];
-const pageTitle = title ? title + ' · ' + somaName : somaName + ' · Retiros en Córdoba e integración online';
+const pageTitle = title ? title + ' · ' + somaName : somaName + ' · Retiros de bienestar en Córdoba';
+const socialTitle = ogTitle ?? pageTitle;
+const socialDescription = ogDescription ?? description;
 const schemas: Record<string, unknown>[] = [...structuredData];
 
 if (canonical.pathname === '/') {
@@ -162,8 +168,8 @@ if (breadcrumbs.length) {
     <meta property="og:locale" content="es_AR"/>
     <meta property="og:site_name" content={somaName}/>
     <meta property="og:url" content={canonical.toString()}/>
-    <meta property="og:title" content={pageTitle}/>
-    <meta property="og:description" content={description}/>
+    <meta property="og:title" content={socialTitle}/>
+    <meta property="og:description" content={socialDescription}/>
     <meta property="og:image" content={socialImage.toString()}/>
     <meta property="og:image:secure_url" content={socialImage.toString()}/>
     {socialImageType && <meta property="og:image:type" content={socialImageType}/>}
@@ -175,8 +181,8 @@ if (breadcrumbs.length) {
     )}
     <meta property="og:image:alt" content={socialImageAlt}/>
     <meta name="twitter:card" content="summary_large_image"/>
-    <meta name="twitter:title" content={pageTitle}/>
-    <meta name="twitter:description" content={description}/>
+    <meta name="twitter:title" content={socialTitle}/>
+    <meta name="twitter:description" content={socialDescription}/>
     <meta name="twitter:image" content={socialImage.toString()}/>
     <meta name="twitter:image:alt" content={socialImageAlt}/>
     <title>{pageTitle}</title>
