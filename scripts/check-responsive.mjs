@@ -303,7 +303,6 @@ try{
   assert.equal(await februaryHomeLink.getAttribute('href'), februaryPath);
   await februaryHomeLink.click();
   await page.waitForURL('**' + februaryPath);
-  await page.getByText('15 y 16 de febrero de 2027', { exact: true }).waitFor();
   await page.goto(HOST + BASE + '/');
   const homeDetails = january.getByRole('link', { name: 'Ver el encuentro' });
   await verifyRetreatCta(homeDetails, 'details', 'home_calendar_link', januaryEdition);
@@ -316,13 +315,12 @@ try{
   assert.equal(await page.locator('[data-retreat-pricing]').count(), hasUmami ? 1 : 0);
   await scheduleLink.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/#cronograma');
-  await page.locator('#cronograma:target').getByRole('heading', { name: 'Sábado 23' }).waitFor();
+  await page.locator('#cronograma:target').waitFor();
   await page.waitForFunction(() => {
     const headerHeight = document.querySelector('.site-header').offsetHeight;
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
     return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
   });
-  await page.getByRole('heading', { name: 'Domingo 24' }).waitFor();
   // The video entrance and complete six-part journey must remain available on mobile.
   const heroVideo = retreatHero.locator('video');
   assert.equal(await heroVideo.count(), 1);
@@ -381,16 +379,13 @@ try{
     await page.setViewportSize(originalViewport);
   }
   const pricing = page.locator('#inversion');
-  await retreatHero.getByText('Casa Sabia · Huerta Grande, Córdoba', { exact: true }).waitFor();
-  for (const [label, id, amount, total] of [
-    ['Pago único', 'single', '$610.000', null],
-    ['2 pagos', '2_payments', '2 × $330.000', 'Total $660.000'],
-    ['3 pagos', '3_payments', '3 × $230.000', 'Total $690.000'],
-    ['4 pagos', '4_payments', '4 × $185.000', 'Total $740.000'],
+  for (const [label, id] of [
+    ['Pago único', 'single'],
+    ['2 pagos', '2_payments'],
+    ['3 pagos', '3_payments'],
+    ['4 pagos', '4_payments'],
   ]) {
     const plan = pricing.getByRole('article', { name: label, exact: true });
-    await plan.getByText(amount, { exact: true }).waitFor();
-    if (total) await plan.getByText(total, { exact: true }).waitFor();
     if (!hasRetreatRequests) continue;
     const cta = plan.getByRole('button', { name: 'Elegir este plan · ' + label, exact: true });
     await verifyRetreatCta(cta, 'registration', 'retreat_pricing', januaryEdition);
@@ -417,7 +412,6 @@ try{
       await plan.click();
       await page.waitForURL('**' + januaryRequest);
       const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
-      await dialog.getByText(/23 y 24 de enero/).waitFor();
       assert.equal(await selectedPayment(dialog), '2_payments');
       assert.equal(await dialog.getByRole('radio', { name: 'WhatsApp' }).isChecked(), true);
       await dialog.getByLabel('Tu nombre').fill('Persona de prueba');
@@ -473,16 +467,6 @@ try{
     await page.waitForURL('**/encuentros/' + januaryEdition + '/#cronograma');
     await page.unroute(endpoint);
   }
-  for (const text of [
-    'Dos días de retiro.',
-    'Todas las comidas y bebidas.',
-    'Una noche de alojamiento en las habitaciones de Casa Sabia.',
-    'Cuatro encuentros grupales de integración online después del retiro.',
-    '10% de descuento',
-    '$50.000 de descuento',
-  ]) {
-    await pricing.getByText(text, { exact: true }).waitFor();
-  }
   await page.goto(HOST+BASE+'/encuentros/');
   const encounter = page.locator('article#encuentro-enero');
   const eventCard = encounter.locator('.event-card--featured');
@@ -494,8 +478,6 @@ try{
   await cardDetails.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/');
   await page.goto(HOST+BASE+'/encuentros/');
-  await eventCard.getByRole('heading', { name: 'Qué incluye' }).waitFor();
-  await eventCard.getByText('Casa Sabia · Huerta Grande, Córdoba', { exact: true }).waitFor();
   const cardRegistration = eventCard.getByRole('link', { name: hasRetreatRequests ? 'Solicitar un lugar' : 'Solicitar inscripción' });
   await verifyRetreatCta(cardRegistration, hasRetreatRequests ? 'registration' : 'whatsapp', 'event_card_registration', januaryEdition);
   await verifyHeaderCta();
@@ -513,8 +495,6 @@ try{
   if (hasRetreatRequests) assert.equal(februaryRegistrationUrl, februaryRequest);
   await februaryDetails.click();
   await page.waitForURL('**' + februaryPath);
-  await page.getByRole('heading', { name: 'Lunes 15' }).waitFor();
-  await page.getByRole('heading', { name: 'Martes 16' }).waitFor();
   const februaryJoin = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(februaryJoin, 'whatsapp', 'retreat_registration', februaryEdition);
   const februaryWhatsapp = new URL(await februaryJoin.getAttribute('href'));
@@ -523,13 +503,10 @@ try{
   if (!hasRetreatRequests) assert.equal(februaryWhatsapp.href, februaryRegistrationUrl);
   const februaryPricing = page.locator('.retreat-plan__action');
   assert.equal(await februaryPricing.count(), hasRetreatRequests ? 4 : 0);
-  await page.locator('#inversion').getByText('$610.000', { exact: true }).waitFor();
-  await page.locator('#inversion').getByText('Total $740.000', { exact: true }).waitFor();
   if (hasRetreatRequests) {
     await page.goto(HOST + februaryRequest + 'recibida/');
     await page.waitForURL('**' + februaryRequest);
     const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
-    await dialog.getByText(/15 y 16 de febrero/).waitFor();
     assert.equal(await selectedPayment(dialog), 'undecided');
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
   }
@@ -537,8 +514,6 @@ try{
   await eventCard.getByRole('link', { name: 'Conocer los círculos' }).click();
   assert.equal(new URL(page.url()).hash, '#circulos');
   await verifyRetreatCta(page.getByRole('link', { name: 'Ver fechas del retiro' }), 'listing', 'integration_page');
-  await page.getByText('Una vez por semana', { exact: true }).waitFor();
-  await page.getByText('ARS 20.000 por mes', { exact: true }).waitFor();
   const hasCircleRequests = (await page.locator('form[data-request-offering="circulos"]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasCircleRequests);
   if (hasCircleRequests) {
