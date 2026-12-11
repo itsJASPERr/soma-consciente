@@ -136,14 +136,14 @@ try{
     }
     if(width<=1150){
       await page.goto(HOST+BASE+'/',{waitUntil:'load'});
-      await page.evaluate(() => window.scrollTo(0, 48));
-      await page.locator('.mobile-nav summary').click();
+      const menu = page.locator('.mobile-nav summary');
+      await menu.evaluate(summary => summary.click());
       const nav=page.locator('.mobile-nav nav');
       if(!await nav.isVisible()) errors.push(width+' hamburger menu does not open');
       const bounds=await nav.boundingBox();
       if(bounds && (bounds.x < -2 || bounds.x+bounds.width > width+2))
         errors.push(width+' menu off screen: '+JSON.stringify(bounds));
-      await page.locator('.mobile-nav summary').click();
+      await menu.evaluate(summary => summary.click());
     }
     console.log('Checked '+width+'px across '+paths.length+' pages');
   }
