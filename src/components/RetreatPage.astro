@@ -75,6 +75,23 @@ type ScheduleEntry = {
   text: string;
 } & ({ time: string; end?: string } | { label: string });
 
+const eventMarker = (iso: string) => {
+  const date = new Date(iso + 'T00:00:00Z');
+  const locale = english ? 'en' : 'es-AR';
+  const clean = (value: string) => value.replace(/\./g, '');
+  const weekday = clean(new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(date));
+  const month = clean(new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(date));
+  const label = (value: string) => value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
+  return { iso, weekday: label(weekday), day: String(date.getUTCDate()), month: label(month) };
+};
+const retreatMarkers = [encounter.startDate, encounter.endDate].map(eventMarker);
+const firstOnlineWednesday = new Date(encounter.endDate + 'T00:00:00Z');
+firstOnlineWednesday.setUTCDate(firstOnlineWednesday.getUTCDate() + ((3 - firstOnlineWednesday.getUTCDay() + 7) % 7 || 7));
+const onlineMarkers = [0, 1, 2, 3].map(index => {
+  const date = new Date(firstOnlineWednesday);
+  date.setUTCDate(date.getUTCDate() + index * 14);
+  return eventMarker(date.toISOString().slice(0, 10));
+});
 const daysFormatter = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
 const [firstDay, secondDay] = [encounter.startDate, encounter.endDate].map(value => {
   const label = daysFormatter.format(new Date(value));
@@ -264,35 +281,41 @@ const registrationSteps = [
             <div class="phase__content">
               <div class="timeline-cards">
                 {days.map((day, index) => (
-                  <article class="timeline-card retreat-day" aria-labelledby={day.id + '-title'}>
-                    <div class="timeline-card__body">
-                      <p class="timeline-card__day">{index === 0 ? (english ? 'Day 1' : 'Día 1') : (english ? 'Day 2' : 'Día 2')}</p>
-                      <p class="timeline-card__name">{index === 0 ? (english ? 'Arrive & Open' : 'Llegar y abrirnos') : (english ? 'Expand & Integrate' : 'Expandir e integrar')}</p>
-                      <h4 id={day.id + '-title'}>{day.title}</h4>
-                      <p>{index === 0
-                        ? (english ? 'Land, connect, and deepen into the experience.' : 'Llegar, encontrarnos y entrar en la experiencia.')
-                        : (english ? 'Go deeper, embody insights, and set your next chapter.' : 'Profundizar, habitar lo vivido y abrir el próximo capítulo.')}</p>
-                    </div>
-                    <div class="timeline-card__photo" style={`background-image: url(${path(index === 0 ? '/media/photography/campfire-encounters.jpg' : '/media/photography/pausa-de-presencia.jpg')})`}></div>
-                    <details class="timeline-card__details retreat-day__details">
-                      <summary>{english ? 'View full program' : 'Ver programa del día'}</summary>
-                      <ol class="retreat-timeline" role="list">
-                        {day.schedule.map((item) => (
-                          <li>
-                            <span class="retreat-timeline__when">
-                              {'time' in item ? (
-                                <>
-                                  <time datetime={item.time}>{item.time}</time>
-                                  {item.end && <> – <time datetime={item.end}>{item.end}</time></>}
-                                </>
-                              ) : item.label}
-                            </span>
-                            <p>{item.text}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    </details>
-                  </article>
+                  <div class="timeline-event">
+                    <time class="timeline-event__date" datetime={retreatMarkers[index].iso}>
+                      <span>{retreatMarkers[index].weekday}</span>
+                      <strong>{retreatMarkers[index].day}</strong>
+                      <span>{retreatMarkers[index].month}</span>
+                    </time>
+                    <article class="timeline-card retreat-day" aria-labelledby={day.id + '-title'}>
+                      <div class="timeline-card__photo" style={`background-image: url(${path(index === 0 ? '/media/photography/campfire-encounters.jpg' : '/media/photography/pausa-de-presencia.jpg')})`}></div>
+                      <div class="timeline-card__body">
+                        <p class="timeline-card__day">{index === 0 ? (english ? 'Day 1' : 'Día 1') : (english ? 'Day 2' : 'Día 2')}</p>
+                        <p class="timeline-card__name" id={day.id + '-title'}>{index === 0 ? (english ? 'Arrive & Open' : 'Llegar y abrirnos') : (english ? 'Expand & Integrate' : 'Expandir e integrar')}</p>
+                        <p>{index === 0
+                          ? (english ? 'Land, connect, and deepen into the experience.' : 'Llegar, encontrarnos y entrar en la experiencia.')
+                          : (english ? 'Go deeper, embody insights, and set your next chapter.' : 'Profundizar, habitar lo vivido y abrir el próximo capítulo.')}</p>
+                      </div>
+                      <details class="timeline-card__details retreat-day__details">
+                        <summary>{english ? 'View full program' : 'Ver programa del día'}</summary>
+                        <ol class="retreat-timeline" role="list">
+                          {day.schedule.map((item) => (
+                            <li>
+                              <span class="retreat-timeline__when">
+                                {'time' in item ? (
+                                  <>
+                                    <time datetime={item.time}>{item.time}</time>
+                                    {item.end && <> – <time datetime={item.end}>{item.end}</time></>}
+                                  </>
+                                ) : item.label}
+                              </span>
+                              <p>{item.text}</p>
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    </article>
+                  </div>
                 ))}
               </div>
             </div>
@@ -318,9 +341,15 @@ const registrationSteps = [
                   { n: '2', title: english ? 'Re-pattern' : 'Reconocer el cambio', desc: english ? "Explore what's shifting and release what's not." : 'Explorar lo que se mueve y soltar lo que no.', image: '/media/photography/escritura-en-el-diario.webp' },
                   { n: '3', title: english ? 'Re-connect' : 'Reconectar', desc: english ? 'Deepen practice, support, and community.' : 'Profundizar la práctica, el apoyo y la comunidad.', image: '/media/photography/circulo-de-integracion.webp' },
                   { n: '4', title: english ? 'Re-integrate' : 'Reintegrar', desc: english ? 'Consolidate insights and step forward with clarity.' : 'Reunir lo aprendido y seguir con más claridad.', image: '/media/photography/meditacion-en-las-dunas.webp' },
-                ].map(session => (
-                  <li>
+                ].map((session, index) => (
+                  <li class="timeline-event">
+                    <time class="timeline-event__date" datetime={onlineMarkers[index].iso}>
+                      <span>{onlineMarkers[index].weekday}</span>
+                      <strong>{onlineMarkers[index].day}</strong>
+                      <span>{onlineMarkers[index].month}</span>
+                    </time>
                     <article class="online-card">
+                      <div class="online-card__photo" style={`background-image: url(${path(session.image)})`}></div>
                       <div class="online-card__body">
                         <p class="online-card__label">
                           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.2" rx="1.4" /><path d="M2.2 6.2h11.6M5.2 2.2v2.2M10.8 2.2v2.2" /></svg>
@@ -329,7 +358,6 @@ const registrationSteps = [
                         <h4>{session.title}</h4>
                         <p>{session.desc}</p>
                       </div>
-                      <div class="online-card__photo" style={`background-image: url(${path(session.image)})`}></div>
                     </article>
                   </li>
                 ))}
@@ -837,16 +865,70 @@ const registrationSteps = [
   }
   .phase__icon svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .phase__icon--closing svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
-  .timeline-cards, .online-cards { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
-  .timeline-card, .online-card {
+  .timeline-cards, .online-cards { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+  .timeline-event {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 38%;
+    grid-template-columns: 2.55rem minmax(0, 1fr);
+    column-gap: .75rem;
+    align-items: start;
+    margin-left: calc(-1 * (2.55rem + .75rem));
+  }
+  .timeline-event__date {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .08rem;
+    width: 2.55rem;
+    min-height: 3.15rem;
+    margin-top: .7rem;
+    border-radius: 999px;
+    background: #1a241c;
+    box-shadow: 0 0 0 5px #1a241c;
+    color: #f0d7a2;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .timeline-event__date span {
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .timeline-event__date strong {
+    color: #f7f1e6;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .timeline-card, .online-card {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-height: 9.5rem;
     overflow: hidden;
     border: 1px solid rgba(232, 206, 154, .48);
     border-radius: 1.05rem;
-    background: rgba(255, 250, 240, .04);
+    background: #121915;
   }
-  .timeline-card__body, .online-card__body { padding: .75rem .7rem .85rem; }
+  .timeline-card__photo, .online-card__photo {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+  }
+  .timeline-card::after, .online-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, rgba(14, 20, 16, .9) 0%, rgba(14, 20, 16, .62) 52%, rgba(14, 20, 16, .16) 100%);
+    pointer-events: none;
+  }
+  .timeline-card__body, .online-card__body,
+  .timeline-card__details { position: relative; z-index: 1; }
+  .timeline-card__body, .online-card__body { padding: .9rem .9rem .35rem; }
   .timeline-card__day, .online-card__label {
     display: flex;
     align-items: center;
@@ -864,31 +946,21 @@ const registrationSteps = [
     font-size: 1.12rem;
     line-height: 1.15;
   }
-  .timeline-card h4 {
-    margin-top: .15rem;
-    color: #e4c48a;
-    font: 600 .72rem/1.3 var(--font-body, sans-serif);
-  }
   .timeline-card__body > p:last-child, .online-card__body > p:last-child {
     margin-top: .25rem;
     color: #ebe4d8;
     font-size: .78rem;
     line-height: 1.35;
   }
-  .timeline-card__photo, .online-card__photo {
-    min-height: 100%;
-    background-position: center;
-    background-size: cover;
-  }
-  .timeline-card__details { grid-column: 1 / -1; border-top: 1px solid rgba(232, 206, 154, .28); }
+  .timeline-card__details { border: 0; background: transparent; }
   .timeline-card__details summary {
-    padding: .7rem .8rem;
+    padding: .15rem .9rem .85rem;
     color: #f3e6c8;
     font-size: .82rem;
     font-weight: 600;
     cursor: pointer;
   }
-  .timeline-card .retreat-timeline { list-style: none; margin: 0; padding: 0 .8rem .85rem; }
+  .timeline-card .retreat-timeline { list-style: none; margin: 0; padding: 0 .9rem .85rem; }
   .timeline-card .retreat-timeline li {
     display: grid;
     grid-template-columns: 5.4rem minmax(0, 1fr);
@@ -896,6 +968,7 @@ const registrationSteps = [
     padding: .38rem 0;
     border-top: 1px solid rgba(232, 206, 154, .16);
   }
+  .timeline-card .retreat-timeline li:first-child { border-top: 0; }
   .retreat-timeline__when { color: #e4c48a; font-size: .75rem; font-weight: 600; }
   .timeline-card .retreat-timeline p { font-size: .8rem; line-height: 1.35; }
   .phase__note { margin-top: .75rem; color: #ddd4c6; font-size: .8rem; }
