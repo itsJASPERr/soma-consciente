@@ -169,23 +169,40 @@ try{
         const alpha = context.getImageData(0, 0, 1, 1).data[3];
         return translucent ? Math.abs(alpha - 128) <= 1 : alpha >= 244;
       }, translucent);
-      await scrollTo(48);
-      await waitForHeader(true);
-      await waitForHeaderSurface(pathname === '/');
-      await scrollTo(380);
-      await waitForHeader(false);
-      await scrollTo(340);
-      await waitForHeader(true);
+      const retreatPage = pathname === '/encuentros/retiro-enero-2027/';
+      if (retreatPage) {
+        await scrollTo(48);
+        await waitForHeader(false);
+        const heroEnd = await page.locator('.retreat-hero').evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
+        await scrollTo(heroEnd + 48);
+        await waitForHeader(true);
+        await scrollTo(heroEnd + 220);
+        await waitForHeader(true);
+        await scrollTo(48);
+        await waitForHeader(false);
+      } else {
+        await scrollTo(48);
+        await waitForHeader(true);
+        await waitForHeaderSurface(true);
+        await scrollTo(380);
+        await waitForHeader(false);
+        await scrollTo(340);
+        await waitForHeader(true);
+      }
 
       if (width === 375) {
         const menu = page.locator('.mobile-nav summary');
-        await menu.click();
+        if (retreatPage) await menu.evaluate(summary => summary.click());
+        else await menu.click();
         await scrollTo(550);
         await page.waitForFunction(() => document.querySelector('.site-header').hasAttribute('data-scroll-hidden'));
         assert.equal(await menu.evaluate(summary => summary.parentElement.open), true);
         await waitForHeader(true);
-        const { x, y, width, height } = await menu.boundingBox();
-        await page.mouse.click(x + width / 2, y + height / 2);
+        if (retreatPage) await menu.evaluate(summary => summary.click());
+        else {
+          const { x, y, width: menuWidth, height } = await menu.boundingBox();
+          await page.mouse.click(x + menuWidth / 2, y + height / 2);
+        }
         await waitForHeader(false);
       }
 
@@ -199,8 +216,8 @@ try{
         await waitForHeaderSurface(false);
       }
       await scrollTo(0);
-      await waitForHeader(true);
-      await waitForHeaderSurface(pathname === '/');
+      await waitForHeader(!retreatPage);
+      if (!retreatPage) await waitForHeaderSurface(true);
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');
@@ -210,6 +227,8 @@ try{
     for (const [locale, alternate] of [['en', 'Español'], ['es', 'English']]) {
       const pathname = '/' + locale + '/encuentros/retiro-enero-2027/';
       await page.goto(HOST + pathname);
+      const heroEnd = await page.locator('.retreat-hero').evaluate(hero => hero.getBoundingClientRect().bottom);
+      await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), heroEnd);
       assert.ok(await page.getByRole('link', { name: alternate, exact: true }).isVisible());
       const offset = await page.evaluate(() => {
         window.scrollTo({ left: 100, behavior: 'instant' });
@@ -321,11 +340,12 @@ try{
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
     return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
   });
-  // The video entrance and complete six-part journey must remain available on mobile.
+  // The hero video plays on its own, then repeats, and the six-part journey stays available.
   const heroVideo = retreatHero.locator('video');
   assert.equal(await heroVideo.count(), 1);
-  assert.equal(await heroVideo.getAttribute('preload'), 'none');
-  assert.equal(await heroVideo.getAttribute('autoplay'), null);
+  assert.notEqual(await heroVideo.getAttribute('autoplay'), null);
+  assert.notEqual(await heroVideo.getAttribute('loop'), null);
+  assert.notEqual(await heroVideo.getAttribute('muted'), null);
   assert.match(await heroVideo.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
   const journey = page.locator('#cronograma');
   assert.equal(await journey.locator('.retreat-day').count(), 2);

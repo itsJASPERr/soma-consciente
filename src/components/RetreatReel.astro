@@ -5,9 +5,10 @@ import { urlLocale } from '../lib/locale';
 
 interface Props {
   reel: RetreatReel;
+  autoplay?: boolean;
 }
 
-const { reel } = Astro.props;
+const { reel, autoplay = false } = Astro.props;
 const english = urlLocale(Astro.url.pathname) === 'en';
 const media = path('/media/retreat/reels/' + reel.id);
 const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
@@ -19,9 +20,12 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       poster={media + '.webp'}
       width="540"
       height="960"
-      preload="none"
+      preload={autoplay ? 'auto' : 'none'}
       playsinline
-      controls
+      controls={!autoplay}
+      autoplay={autoplay}
+      muted={autoplay}
+      loop={autoplay}
     >
       <source src={file} type="video/mp4" />
       {english
@@ -29,9 +33,11 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />}
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
-    <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
-      <span aria-hidden="true"></span>
-    </button>
+    {autoplay ? null : (
+      <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
+        <span aria-hidden="true"></span>
+      </button>
+    )}
   </div>
   <figcaption>
     <strong>{reel.title}</strong>
@@ -49,6 +55,14 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     });
 
     const play = video.parentElement?.querySelector<HTMLButtonElement>('.retreat-reel__play');
+    if (video.autoplay || video.hasAttribute('autoplay')) {
+      video.muted = true;
+      video.loop = true;
+      const start = () => { video.play().catch(() => {}); };
+      if (video.readyState >= 2) start();
+      else video.addEventListener('canplay', start, { once: true });
+      continue;
+    }
     if (!play) continue;
     video.controls = false;
     play.hidden = false;
