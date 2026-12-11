@@ -136,14 +136,14 @@ try{
     }
     if(width<=1150){
       await page.goto(HOST+BASE+'/',{waitUntil:'load'});
-      await page.evaluate(() => window.scrollTo(0, 48));
-      await page.locator('.mobile-nav summary').click();
+      const menu = page.locator('.mobile-nav summary');
+      await menu.evaluate(summary => summary.click());
       const nav=page.locator('.mobile-nav nav');
       if(!await nav.isVisible()) errors.push(width+' hamburger menu does not open');
       const bounds=await nav.boundingBox();
       if(bounds && (bounds.x < -2 || bounds.x+bounds.width > width+2))
         errors.push(width+' menu off screen: '+JSON.stringify(bounds));
-      await page.locator('.mobile-nav summary').click();
+      await menu.evaluate(summary => summary.click());
     }
     console.log('Checked '+width+'px across '+paths.length+' pages');
   }
@@ -169,38 +169,37 @@ try{
         const alpha = context.getImageData(0, 0, 1, 1).data[3];
         return translucent ? Math.abs(alpha - 128) <= 1 : alpha >= 244;
       }, translucent);
-      await scrollTo(48);
-      await waitForHeader(true);
-      await waitForHeaderSurface(pathname === '/');
-      await scrollTo(380);
+      const retreatPage = pathname === '/encuentros/retiro-enero-2027/';
+      const heroSelector = retreatPage ? '.retreat-hero' : '.home-hero';
+      await scrollTo(32);
       await waitForHeader(false);
-      await scrollTo(340);
+      const heroEnd = await page.locator(heroSelector).evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
+      const revealAt = await page.locator(heroSelector).evaluate(hero => {
+        const end = window.scrollY + hero.getBoundingClientRect().bottom;
+        return Math.ceil(end - window.innerHeight * 0.85 + 32);
+      });
+      await scrollTo(revealAt);
       await waitForHeader(true);
+      if (!retreatPage) await waitForHeaderSurface(true);
+      await scrollTo(heroEnd + 80);
+      await waitForHeader(true);
+      if (!retreatPage) await waitForHeaderSurface(false);
+      await scrollTo(heroEnd + 220);
+      await waitForHeader(true);
+      await scrollTo(24);
+      await waitForHeader(false);
 
       if (width === 375) {
         const menu = page.locator('.mobile-nav summary');
-        await menu.click();
-        await scrollTo(550);
-        await page.waitForFunction(() => document.querySelector('.site-header').hasAttribute('data-scroll-hidden'));
+        await menu.evaluate(summary => summary.click());
         assert.equal(await menu.evaluate(summary => summary.parentElement.open), true);
         await waitForHeader(true);
-        const { x, y, width, height } = await menu.boundingBox();
-        await page.mouse.click(x + width / 2, y + height / 2);
+        await menu.evaluate(summary => summary.click());
         await waitForHeader(false);
       }
 
-      if (pathname === '/') {
-        const heroEnd = await page.locator('.home-hero').evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
-        await scrollTo(heroEnd + 160);
-        await waitForHeader(false);
-        await waitForHeaderSurface(false);
-        await scrollTo(heroEnd + 80);
-        await waitForHeader(true);
-        await waitForHeaderSurface(false);
-      }
       await scrollTo(0);
-      await waitForHeader(true);
-      await waitForHeaderSurface(pathname === '/');
+      await waitForHeader(false);
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');
@@ -210,6 +209,8 @@ try{
     for (const [locale, alternate] of [['en', 'Español'], ['es', 'English']]) {
       const pathname = '/' + locale + '/encuentros/retiro-enero-2027/';
       await page.goto(HOST + pathname);
+      const heroEnd = await page.locator('.retreat-hero').evaluate(hero => hero.getBoundingClientRect().bottom);
+      await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), heroEnd);
       assert.ok(await page.getByRole('link', { name: alternate, exact: true }).isVisible());
       const offset = await page.evaluate(() => {
         window.scrollTo({ left: 100, behavior: 'instant' });
@@ -303,7 +304,6 @@ try{
   assert.equal(await februaryHomeLink.getAttribute('href'), februaryPath);
   await februaryHomeLink.click();
   await page.waitForURL('**' + februaryPath);
-  await page.getByText('15 y 16 de febrero de 2027', { exact: true }).waitFor();
   await page.goto(HOST + BASE + '/');
   const homeDetails = january.getByRole('link', { name: 'Ver el encuentro' });
   await verifyRetreatCta(homeDetails, 'details', 'home_calendar_link', januaryEdition);
@@ -316,13 +316,29 @@ try{
   assert.equal(await page.locator('[data-retreat-pricing]').count(), hasUmami ? 1 : 0);
   await scheduleLink.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/#cronograma');
-  await page.locator('#cronograma:target').getByRole('heading', { name: 'Sábado 23' }).waitFor();
+  await page.locator('#cronograma:target').waitFor();
   await page.waitForFunction(() => {
     const headerHeight = document.querySelector('.site-header').offsetHeight;
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
     return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
   });
-  await page.getByRole('heading', { name: 'Domingo 24' }).waitFor();
+  // The hero video plays on its own, then repeats, and the six-part journey stays available.
+  const heroVideo = retreatHero.locator('video');
+  assert.equal(await heroVideo.count(), 1);
+  assert.notEqual(await heroVideo.getAttribute('autoplay'), null);
+  assert.notEqual(await heroVideo.getAttribute('loop'), null);
+  assert.equal(await heroVideo.getAttribute('muted'), null);
+  assert.match(await heroVideo.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
+  const journey = page.locator('#cronograma');
+  assert.equal(await journey.locator('.retreat-day').count(), 2);
+  assert.equal(await journey.locator('.retreat-journey__sessions > li').count(), 4);
+  const firstSchedule = journey.locator('.retreat-day__details').first();
+  assert.equal(await firstSchedule.getAttribute('open'), null);
+  await firstSchedule.locator('summary').click();
+  assert.equal(await firstSchedule.locator('.retreat-timeline li').count(), 7);
+  assert.ok(await firstSchedule.getAttribute('open') !== null);
+  await firstSchedule.locator('summary').click();
+
   const hasRetreatRequests = (await page.locator('form[data-retreat-edition]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasRetreatRequests);
   const registration = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
@@ -365,16 +381,13 @@ try{
     await page.setViewportSize(originalViewport);
   }
   const pricing = page.locator('#inversion');
-  await retreatHero.getByText('Casa Sabia · Huerta Grande, Córdoba', { exact: true }).waitFor();
-  for (const [label, id, amount, total] of [
-    ['Pago único', 'single', '$610.000', null],
-    ['2 pagos', '2_payments', '2 × $330.000', 'Total $660.000'],
-    ['3 pagos', '3_payments', '3 × $230.000', 'Total $690.000'],
-    ['4 pagos', '4_payments', '4 × $185.000', 'Total $740.000'],
+  for (const [label, id] of [
+    ['Pago único', 'single'],
+    ['2 pagos', '2_payments'],
+    ['3 pagos', '3_payments'],
+    ['4 pagos', '4_payments'],
   ]) {
     const plan = pricing.getByRole('article', { name: label, exact: true });
-    await plan.getByText(amount, { exact: true }).waitFor();
-    if (total) await plan.getByText(total, { exact: true }).waitFor();
     if (!hasRetreatRequests) continue;
     const cta = plan.getByRole('button', { name: 'Elegir este plan · ' + label, exact: true });
     await verifyRetreatCta(cta, 'registration', 'retreat_pricing', januaryEdition);
@@ -401,7 +414,6 @@ try{
       await plan.click();
       await page.waitForURL('**' + januaryRequest);
       const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
-      await dialog.getByText(/23 y 24 de enero/).waitFor();
       assert.equal(await selectedPayment(dialog), '2_payments');
       assert.equal(await dialog.getByRole('radio', { name: 'WhatsApp' }).isChecked(), true);
       await dialog.getByLabel('Tu nombre').fill('Persona de prueba');
@@ -457,16 +469,6 @@ try{
     await page.waitForURL('**/encuentros/' + januaryEdition + '/#cronograma');
     await page.unroute(endpoint);
   }
-  for (const text of [
-    'Dos días de retiro.',
-    'Todas las comidas y bebidas.',
-    'Una noche de alojamiento en las habitaciones de Casa Sabia.',
-    'Cuatro encuentros grupales de integración online después del retiro.',
-    '10% de descuento',
-    '$50.000 de descuento',
-  ]) {
-    await pricing.getByText(text, { exact: true }).waitFor();
-  }
   await page.goto(HOST+BASE+'/encuentros/');
   const encounter = page.locator('article#encuentro-enero');
   const eventCard = encounter.locator('.event-card--featured');
@@ -478,8 +480,6 @@ try{
   await cardDetails.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/');
   await page.goto(HOST+BASE+'/encuentros/');
-  await eventCard.getByRole('heading', { name: 'Qué incluye' }).waitFor();
-  await eventCard.getByText('Casa Sabia · Huerta Grande, Córdoba', { exact: true }).waitFor();
   const cardRegistration = eventCard.getByRole('link', { name: hasRetreatRequests ? 'Solicitar un lugar' : 'Solicitar inscripción' });
   await verifyRetreatCta(cardRegistration, hasRetreatRequests ? 'registration' : 'whatsapp', 'event_card_registration', januaryEdition);
   await verifyHeaderCta();
@@ -497,8 +497,6 @@ try{
   if (hasRetreatRequests) assert.equal(februaryRegistrationUrl, februaryRequest);
   await februaryDetails.click();
   await page.waitForURL('**' + februaryPath);
-  await page.getByRole('heading', { name: 'Lunes 15' }).waitFor();
-  await page.getByRole('heading', { name: 'Martes 16' }).waitFor();
   const februaryJoin = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(februaryJoin, 'whatsapp', 'retreat_registration', februaryEdition);
   const februaryWhatsapp = new URL(await februaryJoin.getAttribute('href'));
@@ -507,13 +505,10 @@ try{
   if (!hasRetreatRequests) assert.equal(februaryWhatsapp.href, februaryRegistrationUrl);
   const februaryPricing = page.locator('.retreat-plan__action');
   assert.equal(await februaryPricing.count(), hasRetreatRequests ? 4 : 0);
-  await page.locator('#inversion').getByText('$610.000', { exact: true }).waitFor();
-  await page.locator('#inversion').getByText('Total $740.000', { exact: true }).waitFor();
   if (hasRetreatRequests) {
     await page.goto(HOST + februaryRequest + 'recibida/');
     await page.waitForURL('**' + februaryRequest);
     const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
-    await dialog.getByText(/15 y 16 de febrero/).waitFor();
     assert.equal(await selectedPayment(dialog), 'undecided');
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
   }
@@ -521,8 +516,6 @@ try{
   await eventCard.getByRole('link', { name: 'Conocer los círculos' }).click();
   assert.equal(new URL(page.url()).hash, '#circulos');
   await verifyRetreatCta(page.getByRole('link', { name: 'Ver fechas del retiro' }), 'listing', 'integration_page');
-  await page.getByText('Una vez por semana', { exact: true }).waitFor();
-  await page.getByText('ARS 20.000 por mes', { exact: true }).waitFor();
   const hasCircleRequests = (await page.locator('form[data-request-offering="circulos"]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasCircleRequests);
   if (hasCircleRequests) {

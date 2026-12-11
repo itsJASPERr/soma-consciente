@@ -5,9 +5,10 @@ import { urlLocale } from '../lib/locale';
 
 interface Props {
   reel: RetreatReel;
+  autoplay?: boolean;
 }
 
-const { reel } = Astro.props;
+const { reel, autoplay = false } = Astro.props;
 const english = urlLocale(Astro.url.pathname) === 'en';
 const media = path('/media/retreat/reels/' + reel.id);
 const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
@@ -19,9 +20,11 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       poster={media + '.webp'}
       width="540"
       height="960"
-      preload="none"
+      preload={autoplay ? 'auto' : 'none'}
       playsinline
-      controls
+      controls={!autoplay}
+      autoplay={autoplay}
+      loop={autoplay}
     >
       <source src={file} type="video/mp4" />
       {english
@@ -29,9 +32,22 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />}
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
-    <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
-      <span aria-hidden="true"></span>
-    </button>
+    {autoplay ? (
+      <div class="retreat-reel__volume">
+        <button type="button" aria-expanded="false" aria-label={english ? 'Volume' : 'Volumen'}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10h3.2L11 6.4v11.2L7.2 14H4z" />
+            <path class="retreat-reel__volume-wave" d="M14.2 9.2a3.6 3.6 0 0 1 0 5.6M16.6 6.8a6.4 6.4 0 0 1 0 10.4" />
+            <path class="retreat-reel__volume-mute" d="M16 10.2l4 3.6M20 10.2l-4 3.6" />
+          </svg>
+        </button>
+        <input type="range" min="0" max="1" step="0.05" value="0.8" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />
+      </div>
+    ) : (
+      <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
+        <span aria-hidden="true"></span>
+      </button>
+    )}
   </div>
   <figcaption>
     <strong>{reel.title}</strong>
@@ -49,6 +65,77 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     });
 
     const play = video.parentElement?.querySelector<HTMLButtonElement>('.retreat-reel__play');
+    if (video.autoplay || video.hasAttribute('autoplay')) {
+      video.loop = true;
+      video.volume = 0.8;
+      video.muted = false;
+      for (const track of video.textTracks) track.mode = 'disabled';
+      const volume = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__volume');
+      const toggle = volume?.querySelector('button');
+      const slider = volume?.querySelector('input');
+      let hideTimer = 0;
+      let touching = false;
+      const paint = () => {
+        if (!toggle || !slider) return;
+        const silent = video.muted || video.volume === 0;
+        toggle.classList.toggle('is-muted', silent);
+        slider.value = String(silent ? 0 : video.volume);
+      };
+      const closeSoon = () => {
+        window.clearTimeout(hideTimer);
+        if (touching) return;
+        hideTimer = window.setTimeout(() => {
+          volume?.classList.remove('is-open');
+          toggle?.setAttribute('aria-expanded', 'false');
+        }, 2000);
+      };
+      const reveal = () => {
+        volume?.classList.add('is-open');
+        toggle?.setAttribute('aria-expanded', 'true');
+        closeSoon();
+      };
+      toggle?.addEventListener('click', (event) => {
+        event.preventDefault();
+        reveal();
+      });
+      slider?.addEventListener('pointerdown', () => {
+        touching = true;
+        window.clearTimeout(hideTimer);
+      });
+      slider?.addEventListener('pointerup', () => {
+        touching = false;
+        closeSoon();
+      });
+      slider?.addEventListener('pointercancel', () => {
+        touching = false;
+        closeSoon();
+      });
+      slider?.addEventListener('input', () => {
+        const level = Number(slider.value);
+        video.volume = level;
+        video.muted = level === 0;
+        paint();
+        if (!touching) closeSoon();
+        if (video.paused) video.play().catch(() => {});
+      });
+      // Prefer sound. If the browser blocks that, keep the picture playing muted.
+      const start = () => {
+        if (!video.paused && !video.muted) return;
+        video.volume = 0.8;
+        video.muted = false;
+        video.play().then(() => {
+          paint();
+        }).catch(() => {
+          video.muted = true;
+          video.play().finally(paint);
+        });
+      };
+      if (video.readyState >= 2) start();
+      else video.addEventListener('canplay', start, { once: true });
+      window.addEventListener('pageshow', () => { if (video.paused) start(); });
+      paint();
+      continue;
+    }
     if (!play) continue;
     video.controls = false;
     play.hidden = false;
@@ -104,6 +191,65 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     border-inline-start: .75rem solid currentColor;
   }
   :is(video, .retreat-reel__play):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .retreat-reel__volume {
+    position: absolute;
+    z-index: 5;
+    top: auto;
+    right: .45rem;
+    bottom: .7rem;
+    left: auto;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: .35rem;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #f7f1e6;
+    pointer-events: auto;
+  }
+  .retreat-reel__volume.is-open {
+    padding: .35rem 0 .25rem;
+    background: rgba(20, 24, 18, .78);
+  }
+  .retreat-reel__volume button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #1c2618;
+    color: #f7f1e6;
+    cursor: pointer;
+  }
+  .retreat-reel__volume svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .retreat-reel__volume svg path:first-child { fill: currentColor; stroke: none; }
+  .retreat-reel__volume .retreat-reel__volume-mute { display: none; }
+  .retreat-reel__volume button.is-muted .retreat-reel__volume-wave { display: none; }
+  .retreat-reel__volume button.is-muted .retreat-reel__volume-mute { display: inline; }
+  .retreat-reel__volume input {
+    width: 1.7rem;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    accent-color: #f7f1e6;
+    cursor: pointer;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    appearance: slider-vertical;
+    transition: height .2s ease, opacity .2s ease;
+  }
+  .retreat-reel__volume.is-open input {
+    height: 6.4rem;
+    opacity: 1;
+    pointer-events: auto;
+  }
   figcaption {
     display: grid;
     gap: .18rem;
