@@ -84,6 +84,7 @@ const links = [
       }
       header.classList.add('site-header--over-hero');
       syncCoverHero();
+      heroInView = coverHero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
     };
     if (header.hasAttribute('data-reveal-header')) {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,10 +108,20 @@ const links = [
     let previousY = scrollPosition();
     let turnY = previousY;
     let direction = 0;
+    let heroInView = false;
+    const clearAnchorInHero = () => {
+      if (!coverHero) return;
+      const inside = coverHero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
+      if (inside && !heroInView && location.hash) {
+        history.replaceState(history.state, '', location.pathname + location.search);
+      }
+      heroInView = inside;
+    };
 
     window.addEventListener('scroll', () => {
       const y = scrollPosition();
       syncCoverHero();
+      clearAnchorInHero();
       const nextDirection = Math.sign(y - previousY);
       if (!nextDirection) return;
       if (nextDirection !== direction) {
