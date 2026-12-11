@@ -153,9 +153,20 @@ const registrationSteps = [
         <RetreatReel reel={retreatReels[0]} />
         <div class="retreat-hero__overlay">
           <div class="retreat-hero__copy">
-            <p class="retreat-label">THE SOMA RETREAT</p>
-            <h1>A 2-Day Immersion<br>& Ongoing Journey</h1>
-            <p class="retreat-hero__date">{date}</p>
+            <p class="retreat-label">{english ? 'The Soma Retreat' : 'El retiro Soma'}</p>
+            <h1>
+              {english ? (
+                <>A 2-Day<br />Immersion<br />& Ongoing Journey</>
+              ) : (
+                <>Una inmersión<br />de 2 días<br />y un camino que continúa</>
+              )}
+            </h1>
+          </div>
+          <p class="retreat-hero__watch">
+            {english ? 'Watch event video' : 'Ver el video del encuentro'}
+            <span>(1 min)</span>
+          </p>
+          <div class="retreat-hero__meta">
             <p class="retreat-hero__place">{venue}</p>
             <a class="retreat-link" href="#cronograma" {...retreatCta('schedule', 'retreat_hero', encounter.pageSlug)}>Ver el cronograma <span aria-hidden="true">↓</span></a>
             {requestsEnabled && (
@@ -166,7 +177,11 @@ const registrationSteps = [
           </div>
         </div>
       </div>
-      <div class="retreat-hero__wave" aria-hidden="true"></div>
+      <div class="retreat-hero__wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 140" preserveAspectRatio="none">
+          <path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" />
+        </svg>
+      </div>
     </header>
 
     <section class="retreat-intro">
@@ -177,36 +192,49 @@ const registrationSteps = [
             : 'Un retiro presencial transformador para reconectar, expandir e integrar — con 4 encuentros online para mantener vivo el camino.'}
         </p>
         <ul class="retreat-benefits" role="list">
-          <li><span class="icon icon--lotus" aria-hidden="true"></span><span>{english ? 'Practice' : 'Práctica'}</span></li>
-          <li><span class="icon icon--people" aria-hidden="true"></span><span>{english ? 'Connection' : 'Conexión'}</span></li>
-          <li><span class="icon icon--leaf" aria-hidden="true"></span><span>{english ? 'Integration' : 'Integración'}</span></li>
-          <li><span class="icon icon--infinity" aria-hidden="true"></span><span>{english ? 'Continuity' : 'Continuidad'}</span></li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 25c-2.2-5-2-9.5 0-15 2 5.5 2.2 10 0 15z" /><path d="M16 23c-4.5-2-8-6.5-6.5-11.5 3.2 3 5.2 6.5 6.5 11.5z" /><path d="M16 23c4.5-2 8-6.5 6.5-11.5-3.2 3-5.2 6.5-6.5 11.5z" /><path d="M16 24.5c-6-1-10-5.5-9-11 4.2 2.2 7 5.5 9 11z" /><path d="M16 24.5c6-1 10-5.5 9-11-4.2 2.2-7 5.5-9 11z" /></svg>
+            <span>{english ? 'Practice' : 'Práctica'}</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><circle cx="20.5" cy="13" r="2.6" /><path d="M6.5 22.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M17.2 18.4c1.6-.5 3.3-.2 4.6.8 1.2 1 1.8 2.3 2 3.3" /></svg>
+            <span>{english ? 'Connection' : 'Conexión'}</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 26V14" /><path d="M16 18c-3.2-1.2-6-4.6-6.4-8.2C13 10.2 16 12.4 16 16" /><path d="M16 16.5c2.4-2.2 5.6-3.2 8-2.6-1 3.6-3.6 6.2-8 7.2" /></svg>
+            <span>{english ? 'Integration' : 'Integración'}</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9.2 16c0-2.1 1.4-3.5 2.9-3.5 2.1 0 2.9 1.7 3.9 3.5.8 1.6 1.6 3.5 3.9 3.5 1.5 0 2.9-1.4 2.9-3.5s-1.4-3.5-2.9-3.5c-2.3 0-3.1 1.9-3.9 3.5-.8 1.6-1.8 3.5-3.9 3.5-1.5 0-2.9-1.4-2.9-3.5Z" /></svg>
+            <span>{english ? 'Continuity' : 'Continuidad'}</span>
+          </li>
         </ul>
         <div class="retreat-actions">
           {requestsEnabled ? (
-            <button class="btn retreat-button" type="button" hidden {...requestFields}
-              {...retreatCta('registration', 'retreat_hero', encounter.pageSlug)}
-            >{english ? 'Reserve My Spot' : 'Solicitá tu lugar'} <span aria-hidden="true">→</span></button>
+            <button class="btn retreat-button retreat-button--reserve" type="button" hidden {...requestFields}
+              {...retreatCta('registration', 'retreat_intro', encounter.pageSlug)}
+            >{english ? 'Reserve My Spot' : 'Reservá tu lugar'} <span aria-hidden="true">→</span></button>
           ) : canRegister && (
-            <a class="btn retreat-button" href="#participar">{english ? 'How to join' : 'Cómo participar'} <span aria-hidden="true">↓</span></a>
+            <a class="btn retreat-button retreat-button--reserve" href="#participar">{english ? 'How to join' : 'Cómo participar'} <span aria-hidden="true">↓</span></a>
           )}
         </div>
       </div>
     </section>
 
-    <section class="retreat-landscape" aria-hidden="true">
+    <section class="retreat-landscape">
       <div class="retreat-landscape__image" style={`background-image: url(${path('/media/photography/mountains-el-nucleo.jpg')})`}></div>
       <div class="retreat-landscape__copy">
-        <p class="retreat-label">THE FULL EXPERIENCE</p>
-        <h2>A Journey in 3 Phases</h2>
+        <p class="retreat-label">{english ? 'The full experience' : 'La experiencia completa'}</p>
+        <h2>{english ? 'A Journey in 3 Phases' : 'Un camino en 3 fases'}</h2>
         <p>{english ? 'An in-person immersion, followed by guided online integration.' : 'Una inmersión presencial, seguida de integración online guiada.'}</p>
+        <a class="retreat-landscape__more" href="#cronograma">{english ? 'See the timeline' : 'Ver el recorrido'} <span aria-hidden="true">↓</span></a>
       </div>
     </section>
 
-    <section id="cronograma" class="retreat-timeline" aria-labelledby="timeline-title">
+    <section id="cronograma" class="retreat-journey" aria-labelledby="timeline-title">
       <div class="retreat-inner">
         <div class="retreat-section-head">
-          <p class="retreat-label">THE EXPERIENCE TIMELINE</p>
+          <p class="retreat-label">{english ? 'The experience timeline' : 'El recorrido'}</p>
           <h2 id="timeline-title">{english ? 'From Immersion to Lasting Integration' : 'De la inmersión a la integración'}</h2>
         </div>
 
@@ -214,24 +242,29 @@ const registrationSteps = [
           <div class="timeline__line" aria-hidden="true"></div>
 
           <div class="phase">
-            <div class="phase__marker">
-              <span class="phase__badge">PHASE 1</span>
-              <div class="phase__icon">▲</div>
+            <div class="phase__label">
+              <span class="phase__badge">{english ? 'Phase 1' : 'Fase 1'}</span>
+              <h3 class="phase__title">{english ? <>The<br />Retreat</> : <>El<br />retiro</>}</h3>
+              <p class="phase__meta">{english ? '2 days in person' : '2 días presenciales'}</p>
+            </div>
+            <div class="phase__rail" aria-hidden="true">
+              <span class="phase__icon">
+                <svg viewBox="0 0 24 24"><path d="M3 18h18M5 18l5.2-8.2L13 14l2.2-3.4L19 18" /></svg>
+              </span>
             </div>
             <div class="phase__content">
-              <h3>{english ? 'The Retreat' : 'El retiro presencial'}</h3>
-              <p class="phase__meta">{english ? '2 days in person · Casa Sabia' : 'Dos días en Casa Sabia'}</p>
               <div class="timeline-cards">
                 {days.map((day, index) => (
                   <article class="timeline-card retreat-day" aria-labelledby={day.id + '-title'}>
-                    <div class="timeline-card__image" style={`background-image: url(${path('/media/retreat/' + day.photo.file + '.webp')})`}>
-                      <div class="timeline-card__overlay">
-                        <p class="timeline-card__day">{index === 0 ? (english ? 'DAY 1' : 'DÍA 1') : (english ? 'DAY 2' : 'DÍA 2')}</p>
-                        <h4 id={day.id + '-title'}>{day.title}</h4>
-                        <p class="timeline-card__subtitle">{index === 0 ? (english ? 'Arrive & Open' : 'Llegar y abrirnos') : (english ? 'Expand & Integrate' : 'Profundizar e integrar')}</p>
-                        <p>{index === 0 ? (english ? 'Movement, breath, sound bath, horses, music and fire.' : 'Movimiento, respiración, baño de sonido, encuentro con caballos, música y fogón.') : (english ? 'Nature, horses, sharing circle and shared closing.' : 'Naturaleza, conexión con caballos, círculo de palabra y cierre compartido.')}</p>
-                      </div>
+                    <div class="timeline-card__body">
+                      <p class="timeline-card__day">{index === 0 ? (english ? 'Day 1' : 'Día 1') : (english ? 'Day 2' : 'Día 2')}</p>
+                      <p class="timeline-card__name">{index === 0 ? (english ? 'Arrive & Open' : 'Llegar y abrirnos') : (english ? 'Expand & Integrate' : 'Expandir e integrar')}</p>
+                      <h4 id={day.id + '-title'}>{day.title}</h4>
+                      <p>{index === 0
+                        ? (english ? 'Land, connect, and deepen into the experience.' : 'Llegar, encontrarnos y entrar en la experiencia.')
+                        : (english ? 'Go deeper, embody insights, and set your next chapter.' : 'Profundizar, habitar lo vivido y abrir el próximo capítulo.')}</p>
                     </div>
+                    <div class="timeline-card__photo" style={`background-image: url(${path(index === 0 ? '/media/photography/campfire-encounters.jpg' : '/media/photography/pausa-de-presencia.jpg')})`}></div>
                     <details class="timeline-card__details retreat-day__details">
                       <summary>{english ? 'View full program' : 'Ver programa del día'}</summary>
                       <ol class="retreat-timeline" role="list">
@@ -257,54 +290,59 @@ const registrationSteps = [
           </div>
 
           <div class="phase">
-            <div class="phase__marker">
-              <span class="phase__badge">PHASE 2</span>
-              <div class="phase__icon">💻</div>
+            <div class="phase__label">
+              <span class="phase__badge">{english ? 'Phase 2' : 'Fase 2'}</span>
+              <h3 class="phase__title">{english ? <>The<br />Integration</> : <>La<br />integración</>}</h3>
+              <p class="phase__meta">{english ? '4 online gatherings' : '4 encuentros online'}</p>
+            </div>
+            <div class="phase__rail" aria-hidden="true">
+              <span class="phase__icon">
+                <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M8 19h8M12 16v3" /></svg>
+              </span>
             </div>
             <div class="phase__content">
-              <h3>{english ? 'The Integration' : 'La integración'}</h3>
-              <p class="phase__meta">{english ? '4 online gatherings included' : 'Cuatro encuentros online incluidos'}</p>
-              <div class="online-cards">
-                <ol class="retreat-journey__sessions" role="list">
-                  {[
-                    { n: '01', title: english ? 'Re-ground' : 'Volver a enraizar', desc: english ? 'Bring the retreat into your daily life.' : 'Llevar lo vivido durante el retiro a nuestra vida cotidiana.' },
-                    { n: '02', title: english ? 'Re-pattern' : 'Transformar patrones', desc: english ? 'Recognize what is shifting and explore new ways of being.' : 'Reconocer lo que está cambiando y explorar nuevas maneras de habitar nuestra experiencia.' },
-                    { n: '03', title: english ? 'Re-connect' : 'Reconectar', desc: english ? 'Deepen practice, listening and group support.' : 'Profundizar la práctica, la escucha y el acompañamiento grupal.' },
-                    { n: '04', title: english ? 'Re-integrate' : 'Reintegrar', desc: english ? 'Integrate the learnings and continue with greater awareness.' : 'Integrar los aprendizajes y continuar nuestro camino con mayor consciencia.' },
-                  ].map(session => (
-                    <li>
-                      <article class="online-card">
-                        <div class="online-card__image"></div>
-                        <div class="online-card__content">
-                          <p class="online-card__label">ONLINE SESSION {session.n}</p>
-                          <h4>{session.title}</h4>
-                          <p>{session.desc}</p>
-                        </div>
-                      </article>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <p class="phase__note">{english ? 'These four encounters are included in the retreat. After the in-person days, the team shares the schedule via WhatsApp.' : 'Estos cuatro encuentros están incluidos en el retiro. Después del retiro, el equipo comparte los horarios por WhatsApp.'}</p>
+              <ol class="online-cards retreat-journey__sessions" role="list">
+                {[
+                  { n: '1', title: english ? 'Re-ground' : 'Volver a enraizar', desc: english ? 'Bring the retreat into your daily life.' : 'Llevar el retiro a la vida de todos los días.', image: '/media/photography/encuentro-entre-los-arboles.webp' },
+                  { n: '2', title: english ? 'Re-pattern' : 'Reconocer el cambio', desc: english ? "Explore what's shifting and release what's not." : 'Explorar lo que se mueve y soltar lo que no.', image: '/media/photography/escritura-en-el-diario.webp' },
+                  { n: '3', title: english ? 'Re-connect' : 'Reconectar', desc: english ? 'Deepen practice, support, and community.' : 'Profundizar la práctica, el apoyo y la comunidad.', image: '/media/photography/circulo-de-integracion.webp' },
+                  { n: '4', title: english ? 'Re-integrate' : 'Reintegrar', desc: english ? 'Consolidate insights and step forward with clarity.' : 'Reunir lo aprendido y seguir con más claridad.', image: '/media/photography/meditacion-en-las-dunas.webp' },
+                ].map(session => (
+                  <li>
+                    <article class="online-card">
+                      <div class="online-card__body">
+                        <p class="online-card__label">
+                          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.2" rx="1.4" /><path d="M2.2 6.2h11.6M5.2 2.2v2.2M10.8 2.2v2.2" /></svg>
+                          {english ? 'Online session ' : 'Sesión '}{session.n}
+                        </p>
+                        <h4>{session.title}</h4>
+                        <p>{session.desc}</p>
+                      </div>
+                      <div class="online-card__photo" style={`background-image: url(${path(session.image)})`}></div>
+                    </article>
+                  </li>
+                ))}
+              </ol>
+              <p class="phase__note">{english ? 'Included with the retreat. Times are shared on WhatsApp after the in-person days.' : 'Están incluidos en el retiro. Los horarios se comparten por WhatsApp después de los días presenciales.'}</p>
             </div>
           </div>
 
           <div class="phase phase--closing">
-            <div class="phase__marker">
-              <span class="phase__badge">PHASE 3</span>
-              <div class="phase__icon">∞</div>
-            </div>
-            <div class="phase__content">
-              <div class="closing-card" style={`background-image: url(${path('/media/photography/mountain-sunrise.jpg')})`}>
-                <div class="closing-card__overlay">
-                  <p class="closing-card__label">PROGRAMA EN DESARROLLO</p>
-                  <h3>{english ? 'A Lasting Practice' : 'Un camino que continúa'}</h3>
-                  <p>{english ? 'The encounter ends. The path continues.' : 'El encuentro termina. El camino continúa.'}</p>
-                  <p class="closing-card__body">{english
-                    ? 'We are developing an online accompaniment program to continue cultivating awareness, sharing experiences and supporting our growth processes in community.'
-                    : 'Estamos desarrollando un programa de acompañamiento online para seguir cultivando la consciencia, compartir experiencias y sostener nuestros procesos de crecimiento en comunidad.'}</p>
-                  <a class="btn retreat-button" href={path('/acompanamiento/')}>{english ? 'Learn about accompaniment' : 'Conocé nuestro acompañamiento'} <span aria-hidden="true">→</span></a>
-                </div>
+            <div class="closing-card" style={`background-image: url(${path('/media/photography/mountain-sunrise.jpg')})`}>
+              <span class="phase__icon phase__icon--closing" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8.1 8.7c1.5 0 2.4 1.3 3.9 3.3 1.2 1.7 2.1 3.3 3.9 3.3 1.6 0 2.8-1.3 2.8-3.3s-1.2-3.3-2.8-3.3c-1.8 0-2.7 1.6-3.9 3.3-1.2 1.7-2.1 3.3-3.9 3.3-1.6 0-2.8-1.3-2.8-3.3s1.2-3.3 2.8-3.3Z" /></svg>
+              </span>
+              <div class="closing-card__overlay">
+                <p class="closing-card__label">{english ? 'Phase 3' : 'Fase 3'}</p>
+                <h3>{english ? 'A Lasting Practice' : 'Una práctica que permanece'}</h3>
+                <p>{english ? 'Carry the tools, community, and momentum beyond the experience.' : 'Llevá las herramientas, la comunidad y el impulso más allá de la experiencia.'}</p>
+                {requestsEnabled ? (
+                  <button class="btn retreat-button retreat-button--reserve" type="button" hidden {...requestFields}
+                    {...retreatCta('registration', 'retreat_phase_3', encounter.pageSlug)}
+                  >{english ? 'Reserve My Spot' : 'Reservá tu lugar'} <span aria-hidden="true">→</span></button>
+                ) : (
+                  <a class="btn retreat-button retreat-button--reserve" href="#participar">{english ? 'How to join' : 'Cómo participar'} <span aria-hidden="true">↓</span></a>
+                )}
               </div>
             </div>
           </div>
@@ -458,231 +496,551 @@ const registrationSteps = [
 
 <style>
   .retreat {
-    --retreat-paper: light-dark(#f6f1e7, var(--paper));
+    --retreat-paper: #f4efe6;
     --retreat-sand: var(--surface-sand);
     --retreat-card: var(--surface-editorial);
-    --retreat-pine: var(--pine-dark);
-    --retreat-ink: var(--ink);
-    --retreat-clay: var(--journey-clay);
+    --retreat-pine: #24362c;
+    --retreat-ink: #3c342c;
+    --retreat-clay: #8d6a45;
     --retreat-muted: var(--muted);
     --retreat-line: var(--line);
-    --retreat-gold: #e7c488;
+    --retreat-gold: #e4c48a;
+    --retreat-night: #141c16;
     background: var(--retreat-paper);
     color: var(--retreat-ink);
   }
-  .retreat :is(h1, h2, h3, p, figure, ol, dl, dt, dd) { margin: 0; }
-  .retreat :is(h1, h2, h3) { color: var(--retreat-pine); }
-  .retreat h1 { font-size: clamp(2.65rem, 4.7vw, 4rem); line-height: .98; }
-  .retreat h2 { font-size: clamp(2rem, 4.5vw, 3.9rem); line-height: 1.01; }
-  .retreat h3 { font-size: clamp(1.8rem, 3.5vw, 2.75rem); line-height: 1.04; }
-  .retreat em { color: var(--retreat-clay); }
-  .retreat-inner {
-    width: min(1140px, calc(100% - clamp(2rem, 7vw, 6rem)));
-    margin-inline: auto;
-  }
-  .retreat p { line-height: 1.55; }
+  .retreat :is(h1, h2, h3, h4, p, figure, ol, dl, dt, dd) { margin: 0; }
+  .retreat :is(h1, h2, h3) { color: var(--retreat-pine); font-weight: 400; }
+  .retreat h1 { font-size: clamp(2.7rem, 8.4vw, 4.15rem); line-height: 1.02; letter-spacing: -.03em; }
+  .retreat h2 { font-size: clamp(2.15rem, 6.4vw, 3.35rem); line-height: 1.05; }
+  .retreat p { line-height: 1.5; }
+  .retreat-inner { width: min(32.5rem, calc(100% - 2rem)); margin-inline: auto; }
   .retreat .retreat-label {
     color: var(--retreat-clay);
-    font: 700 .73rem/1.45 var(--font-body, sans-serif);
-    letter-spacing: .16em;
+    font: 600 .68rem/1.4 var(--font-body, sans-serif);
+    letter-spacing: .22em;
     text-transform: uppercase;
   }
+  .retreat button.btn { cursor: pointer; }
+  .retreat button[hidden] { display: none; }
+  .retreat :global(.retreat-button.btn),
+  :global(.journey-page) .retreat :global(.retreat-button.btn) {
+    min-block-size: 48px;
+    border: 0;
+    border-radius: 999px;
+    background: #24362c;
+    color: #f7f1e6;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+  .retreat :global(.retreat-button.btn:hover),
+  :global(.journey-page) .retreat :global(.retreat-button.btn:hover) { background: #1b2b23; color: #f7f1e6; transform: none; }
+  .retreat-button--reserve { width: min(100%, 22rem); }
+  .retreat-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    min-block-size: 44px;
+    color: inherit;
+    font-size: .92rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .retreat a:focus-visible, .retreat button:focus-visible, .retreat summary:focus-visible {
+    outline: 2px solid var(--retreat-gold);
+    outline-offset: 3px;
+  }
+
   .retreat-hero {
     position: relative;
-    height: 100dvh;
-    min-height: 600px;
-    overflow: hidden;
+    height: min(92dvh, 860px);
+    min-height: 640px;
+    background: #1a2218;
+    color: #f7f1e6;
   }
-  .retreat-hero__video {
-    position: absolute;
-    inset: 0;
-  }
-  .retreat-hero__video :global(.retreat-reel) {
+  .retreat-hero__video { position: absolute; inset: 0; }
+  .retreat-hero__video :global(.retreat-reel),
+  .retreat-hero__video :global(.retreat-reel__player) { height: 100%; }
+  .retreat-hero__video :global(figcaption) { display: none; }
+  .retreat-hero__video :global(video),
+  .retreat-hero__video :global(.retreat-reel__play) {
+    width: 100%;
     height: 100%;
-  }
-  .retreat-hero__video :global(video) {
-    height: 100%;
-    object-fit: cover;
     border-radius: 0;
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+  .retreat-hero__video :global(.retreat-reel__play span) {
+    width: 4.6rem;
+    border: 0;
+    background: #fff;
+    color: #2c261f;
+    box-shadow: 0 12px 34px rgba(20, 16, 8, .35);
+    transform: translateY(-2.6rem);
   }
   .retreat-hero__overlay {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    background: linear-gradient(to top, rgba(0,0,0,.45), transparent 50%);
-    color: #fff;
+    z-index: 1;
+    padding: clamp(1.6rem, 5vw, 3rem) 1.25rem 5.5rem;
     text-align: center;
-    padding: 2rem 1.5rem 5rem;
     pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(18, 14, 8, .28), transparent 28%),
+      linear-gradient(to top, rgba(18, 14, 8, .42), transparent 36%);
   }
-  .retreat-hero__overlay a, .retreat-hero__overlay button { pointer-events: auto; }
-  .retreat-hero__copy h1 {
-    font-size: clamp(2.4rem, 8vw, 4.5rem);
-    line-height: 1.05;
-    margin: .4rem 0;
-    color: #fff;
+  .retreat-hero__overlay a,
+  .retreat-hero__overlay button { pointer-events: auto; }
+  .retreat-hero .retreat-label { color: #f4efe4; }
+  .retreat-hero h1 { color: #f7f1e6; max-width: 12ch; margin-inline: auto; text-wrap: balance; }
+  .retreat-hero__watch {
+    position: absolute;
+    top: 58%;
+    left: 1rem;
+    right: 1rem;
+    margin: 0;
+    color: #f7f1e6;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .retreat-hero__watch span { display: block; letter-spacing: .12em; opacity: .9; }
+  .retreat-hero__meta {
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 5.8rem;
+    display: grid;
+    justify-items: center;
+    gap: .15rem;
+    width: auto;
+  }
+  .retreat-hero__place { font-size: .92rem; }
+  .retreat-hero .retreat-link { color: #f7f1e6; text-decoration: underline; text-underline-offset: .22em; }
+  .retreat-hero :global(.retreat-button.btn) {
+    margin-top: .35rem;
+    min-width: min(100%, 16rem);
+    background: rgba(20, 28, 22, .72);
+    border: 1px solid rgba(247, 241, 230, .45);
+    backdrop-filter: blur(8px);
   }
   .retreat-hero__wave {
     position: absolute;
-    bottom: -1px;
+    z-index: 2;
     left: 0;
     right: 0;
-    height: 80px;
-    background: var(--retreat-paper);
-    clip-path: path('M0,40 C150,80 350,0 600,40 L600,80 L0,80 Z');
+    bottom: -1px;
+    height: 92px;
+    color: var(--retreat-paper);
+    pointer-events: none;
   }
-  .retreat-intro {
-    background: var(--retreat-paper);
-    padding: 2.5rem 0 3rem;
-    text-align: center;
-  }
+  .retreat-hero__wave svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+
+  .retreat-intro { padding: .4rem 0 2.6rem; text-align: center; }
   .retreat-intro__lead {
-    max-width: 36ch;
-    margin: 0 auto 2rem;
-    font-size: 1.05rem;
-    line-height: 1.55;
+    max-width: 28ch;
+    margin: 0 auto 1.7rem;
+    color: #3f362e;
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 3.4vw, 1.55rem);
+    line-height: 1.35;
   }
   .retreat-benefits {
-    display: flex;
-    justify-content: center;
-    gap: 1.5rem;
-    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 26rem;
+    margin: 0 auto 1.5rem;
     padding: 0;
-    margin: 0 0 2rem;
-    flex-wrap: wrap;
+    list-style: none;
   }
   .retreat-benefits li {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: .4rem;
-    font-size: .75rem;
-    letter-spacing: .12em;
+    gap: .55rem;
+    padding: 0 .15rem;
+    border-left: 1px solid rgba(90, 68, 42, .28);
+    color: #4a4036;
+    font-size: .56rem;
+    font-weight: 600;
+    letter-spacing: .03em;
     text-transform: uppercase;
-    font-weight: 700;
-    color: var(--pine);
   }
-  .icon {
-    width: 2.4rem;
-    height: 2.4rem;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-  }
+  .retreat-benefits li:first-child { border-left: 0; }
+  .retreat-benefits svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .retreat-intro .retreat-actions { justify-content: center; margin-top: 0; }
+
   .retreat-landscape {
     position: relative;
-    height: 320px;
     display: flex;
     align-items: flex-end;
-    color: #fff;
+    min-height: 26rem;
+    color: #f7f1e6;
+    text-align: center;
   }
   .retreat-landscape__image {
     position: absolute;
     inset: 0;
+    background-position: center 60%;
     background-size: cover;
-    background-position: center;
+  }
+  .retreat-landscape__image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(16, 18, 14, .72) 0%, rgba(16, 18, 14, .18) 55%, rgba(16, 18, 14, .05) 100%);
   }
   .retreat-landscape__copy {
     position: relative;
     z-index: 1;
-    padding: 2rem;
-    background: linear-gradient(to top, rgba(0,0,0,.55), transparent);
-    width: 100%;
-    text-align: center;
+    width: min(28rem, calc(100% - 2rem));
+    margin: 0 auto 1.4rem;
   }
-  .retreat-timeline {
-    background: #1a241c;
-    color: #f4ecdc;
-    padding: 4rem 0;
+  .retreat-landscape .retreat-label { color: #f3eadc; }
+  .retreat-landscape h2 { color: #f7f1e6; margin-top: .35rem; }
+  .retreat-landscape p:not(.retreat-label) { margin-top: .55rem; font-size: 1rem; }
+  .retreat-landscape__more {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin-top: 1.1rem;
+    color: #f7f1e6;
+    font-size: .95rem;
+    font-weight: 600;
+    text-decoration: none;
   }
-  .retreat-timeline h2, .retreat-timeline h3, .retreat-timeline h4 { color: #f4ecdc; }
-  .timeline {
-    position: relative;
-    display: grid;
-    gap: 3rem;
+
+  .retreat-journey {
+    background:
+      radial-gradient(90% 40% at 50% 0%, #2c382c 0%, transparent 55%),
+      linear-gradient(#1a241c, #121915 70%);
+    color: #f6f0e4;
+    padding: 3.4rem 0 4.2rem;
   }
+  .retreat-journey .retreat-section-head { margin-bottom: 2.2rem; text-align: center; }
+  .retreat-journey .retreat-label { color: #e7d7b8; }
+  .retreat-journey h2, .retreat-journey h3, .retreat-journey h4 { color: #f7f1e6; }
+  .retreat-journey h2 { font-size: clamp(2.2rem, 6.5vw, 3.15rem); }
+  .timeline { position: relative; display: grid; gap: 2.1rem; }
   .timeline__line {
     position: absolute;
-    left: 2.2rem;
-    top: 2rem;
-    bottom: 2rem;
-    width: 2px;
-    background: linear-gradient(#e7c488, #8a7355);
+    left: calc(6.5rem + .35rem + 1.27rem);
+    top: .2rem;
+    bottom: 7.5rem;
+    width: 1px;
+    background: linear-gradient(#f0d7a2, rgba(214, 176, 112, .2));
   }
   .phase {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 1.5rem;
+    grid-template-columns: 6.5rem 2.55rem minmax(0, 1fr);
+    column-gap: .35rem;
     align-items: start;
   }
-  .phase__marker { text-align: center; }
   .phase__badge {
-    display: inline-block;
-    background: #e7c488;
-    color: #1a241c;
-    font-size: .65rem;
-    font-weight: 700;
-    letter-spacing: .1em;
-    padding: .25rem .6rem;
-    border-radius: 100px;
+    display: inline-flex;
+    border: 1px solid rgba(232, 206, 154, .8);
+    border-radius: 999px;
+    padding: .18rem .45rem;
+    color: #f3e6c8;
+    font-size: .58rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
   }
+  .phase__title { margin-top: .45rem; font-size: 1.18rem; line-height: 1.05; }
+  .phase__meta { margin-top: .2rem; color: #ddd4c6; font-size: .78rem; line-height: 1.3; }
+  .phase__rail { display: flex; justify-content: center; }
   .phase__icon {
-    width: 2.6rem;
-    height: 2.6rem;
-    margin: .5rem auto 0;
-    border: 2px solid #e7c488;
-    border-radius: 50%;
     display: grid;
     place-items: center;
+    width: 2.55rem;
+    height: 2.55rem;
+    border: 1.5px solid #f0d7a2;
+    border-radius: 50%;
     background: #1a241c;
-    font-size: 1.1rem;
-  }
-  .timeline-cards, .online-cards {
-    display: grid;
-    gap: 1rem;
-  }
-  .timeline-card, .online-card, .closing-card {
-    border-radius: 1.2rem;
-    overflow: hidden;
-    background: #243028;
-  }
-  .timeline-card__image, .closing-card {
+    color: #f6e7c4;
+    box-shadow: 0 0 0 5px #1a241c, 0 0 16px rgba(232, 196, 122, .28);
     position: relative;
-    min-height: 180px;
-    background-size: cover;
-    background-position: center;
+    z-index: 1;
   }
-  .timeline-card__overlay, .closing-card__overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,.7), transparent 60%);
-    padding: 1.2rem;
+  .phase__icon svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .phase__icon--closing svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .timeline-cards, .online-cards { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+  .timeline-card, .online-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38%;
+    overflow: hidden;
+    border: 1px solid rgba(232, 206, 154, .48);
+    border-radius: 1.05rem;
+    background: rgba(255, 250, 240, .04);
+  }
+  .timeline-card__body, .online-card__body { padding: .75rem .7rem .85rem; }
+  .timeline-card__day, .online-card__label {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-  .timeline-card__day, .online-card__label, .closing-card__label {
-    font-size: .7rem;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    opacity: .85;
-  }
-  .timeline-card__details summary {
-    padding: .8rem 1.2rem;
-    cursor: pointer;
+    align-items: center;
+    gap: .3rem;
+    color: #eadcc4;
+    font-size: .62rem;
     font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .online-card__label svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 1.3; }
+  .timeline-card__name, .online-card h4 {
+    margin-top: .18rem;
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    line-height: 1.15;
+  }
+  .timeline-card h4 {
+    margin-top: .15rem;
+    color: #e4c48a;
+    font: 600 .72rem/1.3 var(--font-body, sans-serif);
+  }
+  .timeline-card__body > p:last-child, .online-card__body > p:last-child {
+    margin-top: .25rem;
+    color: #ebe4d8;
+    font-size: .78rem;
+    line-height: 1.35;
+  }
+  .timeline-card__photo, .online-card__photo {
+    min-height: 100%;
+    background-position: center;
+    background-size: cover;
+  }
+  .timeline-card__details { grid-column: 1 / -1; border-top: 1px solid rgba(232, 206, 154, .28); }
+  .timeline-card__details summary {
+    padding: .7rem .8rem;
+    color: #f3e6c8;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .timeline-card .retreat-timeline { list-style: none; margin: 0; padding: 0 .8rem .85rem; }
+  .timeline-card .retreat-timeline li {
+    display: grid;
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    gap: .35rem .5rem;
+    padding: .38rem 0;
+    border-top: 1px solid rgba(232, 206, 154, .16);
+  }
+  .retreat-timeline__when { color: #e4c48a; font-size: .75rem; font-weight: 600; }
+  .timeline-card .retreat-timeline p { font-size: .8rem; line-height: 1.35; }
+  .phase__note { margin-top: .75rem; color: #ddd4c6; font-size: .8rem; }
+
+  .phase--closing { display: block; margin-top: 1.6rem; }
+  .closing-card {
+    position: relative;
+    min-height: 19rem;
+    border: 1px solid rgba(232, 206, 154, .4);
+    border-radius: 1.35rem;
+    background-position: center 40%;
+    background-size: cover;
+    overflow: visible;
+  }
+  .phase__icon--closing {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 40% 30%, #f0d2a6, #c48b5a);
+    color: #4a3018;
+    border-color: #f6e4c4;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
   }
   .closing-card__overlay {
-    background: linear-gradient(to top, rgba(0,0,0,.65), rgba(0,0,0,.2));
-    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 19rem;
+    padding: 3.1rem 1.3rem 1.4rem;
+    border-radius: inherit;
+    text-align: center;
+    background: linear-gradient(to top, rgba(28, 20, 14, .55), rgba(80, 48, 32, .18) 55%, rgba(255, 220, 180, .08));
+  }
+  .closing-card__label { letter-spacing: .2em; font-size: .68rem; font-weight: 600; text-transform: uppercase; }
+  .closing-card h3 { margin-top: .35rem; font-size: clamp(1.8rem, 5vw, 2.4rem); color: #f7f1e6; }
+  .closing-card p:not(.closing-card__label) { max-width: 28ch; margin-top: .45rem; }
+  .closing-card :global(.retreat-button.btn) { margin-top: 1.15rem; width: min(100%, 18rem); }
+
+  @media (min-width: 880px) {
+    .retreat-inner { width: min(36rem, calc(100% - 3rem)); }
+    .retreat-pricing .retreat-inner,
+    .retreat-impressions .retreat-inner,
+    .retreat-join .retreat-inner { width: min(1140px, calc(100% - clamp(2rem, 7vw, 6rem))); }
+  }
+
+  .retreat-impressions {
+    padding-block: clamp(2.75rem, 6.5vw, 5.5rem);
+    border-block-end: 1px solid var(--retreat-line);
     text-align: center;
   }
-  @media (min-width: 800px) {
-    .phase { grid-template-columns: 120px 1fr; }
-    .timeline-cards { grid-template-columns: 1fr 1fr; }
-    .online-cards { grid-template-columns: 1fr 1fr; }
+  .retreat-impressions .retreat-impressions__intro {
+    max-inline-size: 46ch;
+    margin: .8rem auto 0;
+    color: var(--retreat-muted);
   }
+  .retreat-impressions__reels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1rem, 3.5vw, 2.65rem);
+    max-inline-size: 40rem;
+    margin: clamp(1.4rem, 4vw, 2.6rem) auto 0;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+  }
+  @media (max-width: 42rem) {
+    .retreat-impressions__reels {
+      --reel-width: min(74vw, 15rem);
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: var(--reel-width);
+      overflow-x: auto;
+      padding-block: .4rem .8rem;
+      padding-inline: calc((100% - var(--reel-width)) / 2);
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+    }
+    .retreat-impressions__reels > li { scroll-snap-align: center; }
+  }
+  .retreat-pricing { padding-block: clamp(2.75rem, 6vw, 5.25rem) 0; }
+  .retreat-pricing__layout {
+    overflow: clip;
+    border: 1px solid var(--retreat-line);
+    border-radius: 1.55rem;
+    background: var(--retreat-sand);
+  }
+  .retreat-price {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(1.25rem, 4.2vw, 3.15rem);
+    background: var(--pine-band);
+    color: var(--on-pine);
+  }
+  .retreat-price h2 { color: inherit; }
+  .retreat-price .retreat-price__location { margin-bottom: .55rem; color: var(--retreat-gold); font-size: .9rem; }
+  .retreat-price .retreat-price__currency { margin-top: .65rem; }
+  .retreat-price__options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(.65rem, 1.5vw, 1.05rem);
+    margin-top: 1.45rem;
+  }
+  .retreat-plan {
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    min-width: 0;
+    padding: clamp(.9rem, 2vw, 1.35rem);
+    border: 1px solid var(--retreat-line);
+    border-radius: 1rem;
+    background: var(--retreat-card);
+    color: var(--retreat-pine);
+  }
+  .retreat-plan h3 {
+    color: var(--retreat-clay);
+    font: 700 .76rem/1.35 var(--font-body, sans-serif);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .retreat-plan .retreat-plan__amount {
+    font: 400 clamp(1.28rem, 2.1vw, 2rem)/1.13 var(--font-display);
+    white-space: nowrap;
+  }
+  .retreat-plan .retreat-plan__total { color: var(--retreat-muted); font-size: .9rem; }
+  .retreat-plan__action {
+    min-height: 44px;
+    margin-top: auto;
+    padding: .6rem .75rem;
+    gap: .4rem;
+    background: var(--rust-fill);
+    color: var(--on-rust);
+    line-height: 1.2;
+    text-align: center;
+  }
+  .retreat-plan__action:hover { background: var(--rust-fill-hover); color: var(--on-rust); }
+  .retreat-price .retreat-price__note { margin-top: .85rem; color: var(--on-pine); font-size: .92rem; }
+  .retreat-pricing__extras {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: 1.35rem 2.1rem;
+    padding: clamp(1.2rem, 4vw, 2.65rem) clamp(1.25rem, 4.2vw, 3.15rem);
+  }
+  .retreat-pricing__extras h3 { font-size: clamp(1.48rem, 2.4vw, 2.1rem); }
+  .retreat-included ul {
+    display: grid;
+    gap: .45rem;
+    margin: .75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .retreat-included li { display: grid; grid-template-columns: .55rem minmax(0, 1fr); align-items: start; gap: .65rem; }
+  .retreat-included li::before {
+    content: "";
+    width: .38rem;
+    aspect-ratio: 1;
+    margin-top: .6rem;
+    border-radius: 50%;
+    background: var(--retreat-clay);
+  }
+  .retreat-discounts { padding-inline-start: 1.35rem; border-inline-start: 1px solid var(--retreat-line); }
+  .retreat-discounts dl { display: grid; gap: .8rem; margin-top: .65rem; }
+  .retreat-discounts dt { color: var(--retreat-clay); font: 400 clamp(1.17rem, 2.5vw, 1.65rem)/1.22 var(--font-display); }
+  .retreat-discounts dd { margin-top: .17rem; line-height: 1.4; }
+  .retreat-join { padding-block: clamp(2.8rem, 6vw, 5rem); }
+  .retreat-join__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .75fr);
+    gap: clamp(1.4rem, 5vw, 3.5rem);
+    align-items: center;
+  }
+  .retreat-join__copy .retreat-steps {
+    display: grid;
+    gap: .65rem;
+    margin-block: 1.1rem 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  .retreat-steps li {
+    display: grid;
+    grid-template-columns: 1.62rem 1fr;
+    align-items: start;
+    gap: .65rem;
+  }
+  .retreat-steps span {
+    display: grid;
+    place-items: center;
+    width: 1.62rem;
+    aspect-ratio: 1;
+    margin-top: .03rem;
+    border-radius: 50%;
+    background: var(--pine-band);
+    color: var(--on-pine);
+    font-size: .82rem;
+    font-weight: 700;
+  }
+  .retreat-join__image { width: min(100%, 18rem); justify-self: center; position: relative; isolation: isolate; }
+  .retreat-join__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.1;
+    object-fit: cover;
+    object-position: center 55%;
+    border-radius: 55% 43% 48% 40% / 55% 51% 48% 42%;
+  }
+  @media (max-width: 51rem) {
+    .retreat-price__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 32rem) {
+    .retreat-price__options,
+    .retreat-join__layout,
+    .retreat-pricing__extras { grid-template-columns: 1fr; }
+    .retreat-join__image { width: min(82%, 15.5rem); }
+    .retreat-discounts { padding: 1rem 0 0; border-inline-start: 0; border-block-start: 1px solid var(--retreat-line); }
+  }
+
 </style>
