@@ -146,26 +146,9 @@ const registrationSteps = [
   structuredData={venueName && addressLocality ? [event] : []}
   noIndex={Boolean(requestState)}
   openJourney
+  revealHeader
 >
   <article class="retreat">
-    <script is:inline>
-      (() => {
-        const header = document.querySelector('.site-header');
-        if (!header) return;
-        header.classList.add('site-header--over-retreat');
-        header.setAttribute('data-over-retreat-hero', '');
-        const sync = () => {
-          const hero = document.querySelector('.retreat-hero');
-          const over = !hero || hero.getBoundingClientRect().bottom > 12;
-          header.toggleAttribute('data-over-retreat-hero', over);
-          if (!over) header.removeAttribute('data-scroll-hidden');
-        };
-        document.addEventListener('DOMContentLoaded', sync);
-        window.addEventListener('scroll', sync, { passive: true });
-        window.addEventListener('resize', sync);
-        window.addEventListener('pageshow', sync);
-      })();
-    </script>
     <header class="retreat-hero">
       <div class="retreat-hero__video">
         <RetreatReel reel={retreatReels[0]} autoplay />
@@ -195,10 +178,8 @@ const registrationSteps = [
           </div>
         </div>
       </div>
-      <div class="retreat-hero__wave" aria-hidden="true">
-        <svg viewBox="0 0 1440 140" preserveAspectRatio="none">
-          <path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" />
-        </svg>
+      <div class="retreat-wave retreat-wave--bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
       </div>
     </header>
 
@@ -240,7 +221,7 @@ const registrationSteps = [
     </section>
 
     <section class="retreat-landscape">
-      <div class="retreat-wave retreat-wave--top retreat-wave--paper" aria-hidden="true">
+      <div class="retreat-wave retreat-wave--top" aria-hidden="true">
         <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
       </div>
       <div class="retreat-landscape__image" style={`background-image: url(${path('/media/photography/mountains-el-nucleo.jpg')})`}></div>
@@ -251,7 +232,7 @@ const registrationSteps = [
         <a class="retreat-landscape__more" href="#cronograma">{english ? 'See the timeline' : 'Ver el recorrido'} <span aria-hidden="true">↓</span></a>
       </div>
       <div class="retreat-wave retreat-wave--bottom retreat-wave--night" aria-hidden="true">
-        <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 62C220 18 380 108 620 86c260-24 420 48 620 22 90-12 150-6 200 10v22H0Z" /></svg>
+        <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
       </div>
     </section>
 
@@ -372,8 +353,8 @@ const registrationSteps = [
           </div>
         </div>
       </div>
-      <div class="retreat-wave retreat-wave--bottom retreat-wave--paper" aria-hidden="true">
-        <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 70C160 112 360 24 580 48c240 26 400 72 640 40 100-14 160-4 220 14v38H0Z" /></svg>
+      <div class="retreat-wave retreat-wave--bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
       </div>
     </section>
 
@@ -385,9 +366,16 @@ const registrationSteps = [
           {retreatReels.slice(1).map(reel => <li><RetreatReel reel={reel} /></li>)}
         </ul>
       </div>
+      <div class="retreat-wave retreat-wave--bottom retreat-wave--sand" aria-hidden="true">
+        <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
+      </div>
     </section>
 
     <RetreatTeam />
+
+    <div class="retreat-seam" aria-hidden="true">
+      <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
+    </div>
 
     <section id="inversion" class="retreat-pricing" aria-labelledby="inversion-title">
       <div class="retreat-inner retreat-pricing__layout">
@@ -524,7 +512,9 @@ const registrationSteps = [
 <style>
   .retreat {
     --retreat-paper: #f4efe6;
-    --retreat-sand: var(--surface-sand);
+    --retreat-sand: #f6f1e7;
+    --retreat-night: #1a241c;
+    --retreat-night-deep: #121915;
     --retreat-card: var(--surface-editorial);
     --retreat-pine: #24362c;
     --retreat-ink: #3c342c;
@@ -532,7 +522,6 @@ const registrationSteps = [
     --retreat-muted: var(--muted);
     --retreat-line: var(--line);
     --retreat-gold: #e4c48a;
-    --retreat-night: #141c16;
     background: var(--retreat-paper);
     color: var(--retreat-ink);
   }
@@ -588,7 +577,11 @@ const registrationSteps = [
   .retreat-hero__video { position: absolute; inset: 0; }
   .retreat-hero__video :global(.retreat-reel),
   .retreat-hero__video :global(.retreat-reel__player) { height: 100%; }
-  .retreat-hero__video :global(figcaption) { display: none; }
+  .retreat-hero__video :global(.retreat-reel__volume) {
+    top: 46%;
+    left: .75rem;
+    right: auto;
+  }
   .retreat-hero__video :global(video),
   .retreat-hero__video :global(.retreat-reel__play) {
     width: 100%;
@@ -652,45 +645,36 @@ const registrationSteps = [
     border: 1px solid rgba(247, 241, 230, .45);
     backdrop-filter: blur(8px);
   }
-  .retreat-hero__wave {
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 92px;
-    color: var(--retreat-paper);
-    pointer-events: none;
-  }
-  .retreat-hero__wave svg,
-  .retreat-wave svg { display: block; width: 100%; height: 100%; fill: currentColor; }
   .retreat-wave {
     position: absolute;
     z-index: 2;
     left: 0;
     right: 0;
-    height: 88px;
+    height: 92px;
+    color: var(--retreat-paper);
     pointer-events: none;
   }
   .retreat-wave--bottom { bottom: -1px; }
   .retreat-wave--top { top: -1px; transform: scaleY(-1); }
-  .retreat-wave--paper { color: var(--retreat-paper); }
-  .retreat-wave--night { color: #1a241c; }
-  :global(.site-header.site-header--over-retreat) {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 40;
-    transition: transform .45s ease;
-  }
-  :global(.site-header.site-header--over-retreat[data-over-retreat-hero]:not(:has(.mobile-nav[open], :focus-visible))) {
-    transform: translateY(-100%);
+  .retreat-wave--night { color: var(--retreat-night); }
+  .retreat-wave--sand { color: var(--retreat-sand); }
+  .retreat-seam {
+    position: relative;
+    z-index: 2;
+    height: 92px;
+    margin-top: -92px;
+    background: var(--retreat-sand);
+    color: var(--retreat-paper);
     pointer-events: none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    :global(.site-header.site-header--over-retreat) { transition: none; }
+  .retreat-seam svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+  :global(.retreat .retreat-team) {
+    background: var(--retreat-sand);
+    padding-bottom: 8rem;
   }
 
-  .retreat-intro { padding: .4rem 0 2.6rem; text-align: center; }
+  .retreat-wave svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+  .retreat-intro { padding: 1.2rem 0 2.6rem; text-align: center; }
   .retreat-intro__lead {
     max-width: 28ch;
     margin: 0 auto 1.7rem;
@@ -766,11 +750,9 @@ const registrationSteps = [
 
   .retreat-journey {
     position: relative;
-    background:
-      radial-gradient(90% 40% at 50% 0%, #2c382c 0%, transparent 55%),
-      linear-gradient(#1a241c, #121915 70%);
+    background: linear-gradient(180deg, var(--retreat-night) 0 8rem, #17211b 46%, var(--retreat-night-deep) 100%);
     color: #f6f0e4;
-    padding: 3.4rem 0 6.4rem;
+    padding: 4.6rem 0 7.2rem;
   }
   .retreat-journey .retreat-section-head { margin-bottom: 2.2rem; text-align: center; }
   .retreat-journey .retreat-label { color: #e7d7b8; }
@@ -933,8 +915,9 @@ const registrationSteps = [
   }
 
   .retreat-impressions {
-    padding-block: clamp(2.75rem, 6.5vw, 5.5rem);
-    border-block-end: 1px solid var(--retreat-line);
+    position: relative;
+    padding-block: clamp(2.75rem, 6.5vw, 5.5rem) 7rem;
+    background: var(--retreat-paper);
     text-align: center;
   }
   .retreat-impressions .retreat-impressions__intro {

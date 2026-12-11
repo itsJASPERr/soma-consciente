@@ -24,7 +24,7 @@ const links = [
   { label: 'Equipo', href: '/equipo/' }
 ];
 ---
-<header class="site-header" data-reveal-header={reveal || undefined}>
+<header class="site-header" data-reveal-header={reveal || undefined} data-hero-conceal={reveal || undefined}>
   <div class="container header-inner">
     <Brand />
     <nav class="desktop-nav" aria-label="Navegación principal">
@@ -64,23 +64,33 @@ const links = [
       if (event.target instanceof Element && event.target.closest('a')) menu.open = false;
     });
 
-    let hero;
-    const syncHeroSurface = () => {
-      if (hero) {
-        header.toggleAttribute('data-over-home-hero', hero.getBoundingClientRect().bottom > header.offsetHeight);
-      }
-    };
-
     const finishIntro = () => header.removeAttribute('data-intro-hidden');
+    let coverHero = null;
+    const syncCoverHero = () => {
+      if (!coverHero) return;
+      // Slide in after a short scroll, while the hero still covers most of the screen.
+      const bottom = coverHero.getBoundingClientRect().bottom;
+      const conceal = bottom > window.innerHeight * 0.85;
+      header.toggleAttribute('data-hero-conceal', conceal);
+      header.removeAttribute('data-intro-hidden');
+      if (!conceal) header.removeAttribute('data-scroll-hidden');
+      header.toggleAttribute('data-over-home-hero', coverHero.classList.contains('home-hero') && bottom > header.offsetHeight);
+    };
+    const watchCoverHero = () => {
+      coverHero = document.querySelector('.home-hero, .retreat-hero');
+      if (!coverHero) {
+        header.removeAttribute('data-hero-conceal');
+        return;
+      }
+      header.classList.add('site-header--over-hero');
+      syncCoverHero();
+    };
     if (header.hasAttribute('data-reveal-header')) {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       header.classList.add('site-header--reveal');
-      document.addEventListener('DOMContentLoaded', () => {
-        hero = document.querySelector('.home-hero');
-        syncHeroSurface();
-      }, { once: true });
-      window.addEventListener('resize', syncHeroSurface);
-      window.addEventListener('pageshow', syncHeroSurface);
+      document.addEventListener('DOMContentLoaded', watchCoverHero);
+      window.addEventListener('resize', syncCoverHero);
+      window.addEventListener('pageshow', watchCoverHero);
       if (!motion.matches && window.scrollY <= 8) {
         header.setAttribute('data-intro-hidden', '');
         window.setTimeout(finishIntro, 4000);
@@ -100,7 +110,7 @@ const links = [
 
     window.addEventListener('scroll', () => {
       const y = scrollPosition();
-      syncHeroSurface();
+      syncCoverHero();
       const nextDirection = Math.sign(y - previousY);
       if (!nextDirection) return;
       if (nextDirection !== direction) {
@@ -110,10 +120,13 @@ const links = [
       previousY = y;
 
       if (y > 8 && header.hasAttribute('data-intro-hidden')) finishIntro();
-      if (y <= header.offsetHeight) {
-        header.removeAttribute('data-scroll-hidden');
-      } else if (Math.abs(y - turnY) >= 12) {
-        header.toggleAttribute('data-scroll-hidden', direction > 0);
+      const keepHeader = coverHero && !header.hasAttribute('data-hero-conceal');
+      if (!keepHeader) {
+        if (y <= header.offsetHeight) {
+          header.removeAttribute('data-scroll-hidden');
+        } else if (Math.abs(y - turnY) >= 12) {
+          header.toggleAttribute('data-scroll-hidden', direction > 0);
+        }
       }
     }, { passive: true });
   })();
@@ -126,10 +139,15 @@ const links = [
   .site-header[data-over-home-hero] {
     background-color: color-mix(in srgb, light-dark(var(--paper), var(--cream)) 50%, transparent);
   }
-  .site-header--reveal {
+  .site-header--reveal,
+  .site-header--over-hero {
     position: fixed;
-    inset-inline: 0;
+    inset: 0 0 auto;
     z-index: 30;
+  }
+  .site-header--over-hero[data-hero-conceal]:not(:has(.mobile-nav[open], :focus-visible)) {
+    transform: translateY(-100%);
+    pointer-events: none;
   }
   .site-header[data-intro-hidden] {
     opacity: 0;

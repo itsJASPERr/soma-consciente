@@ -170,54 +170,36 @@ try{
         return translucent ? Math.abs(alpha - 128) <= 1 : alpha >= 244;
       }, translucent);
       const retreatPage = pathname === '/encuentros/retiro-enero-2027/';
-      if (retreatPage) {
-        await scrollTo(48);
-        await waitForHeader(false);
-        const heroEnd = await page.locator('.retreat-hero').evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
-        await scrollTo(heroEnd + 48);
-        await waitForHeader(true);
-        await scrollTo(heroEnd + 220);
-        await waitForHeader(true);
-        await scrollTo(48);
-        await waitForHeader(false);
-      } else {
-        await scrollTo(48);
-        await waitForHeader(true);
-        await waitForHeaderSurface(true);
-        await scrollTo(380);
-        await waitForHeader(false);
-        await scrollTo(340);
-        await waitForHeader(true);
-      }
+      const heroSelector = retreatPage ? '.retreat-hero' : '.home-hero';
+      await scrollTo(32);
+      await waitForHeader(false);
+      const heroEnd = await page.locator(heroSelector).evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
+      const revealAt = await page.locator(heroSelector).evaluate(hero => {
+        const end = window.scrollY + hero.getBoundingClientRect().bottom;
+        return Math.ceil(end - window.innerHeight * 0.85 + 32);
+      });
+      await scrollTo(revealAt);
+      await waitForHeader(true);
+      if (!retreatPage) await waitForHeaderSurface(true);
+      await scrollTo(heroEnd + 80);
+      await waitForHeader(true);
+      if (!retreatPage) await waitForHeaderSurface(false);
+      await scrollTo(heroEnd + 220);
+      await waitForHeader(true);
+      await scrollTo(24);
+      await waitForHeader(false);
 
       if (width === 375) {
         const menu = page.locator('.mobile-nav summary');
-        if (retreatPage) await menu.evaluate(summary => summary.click());
-        else await menu.click();
-        await scrollTo(550);
-        await page.waitForFunction(() => document.querySelector('.site-header').hasAttribute('data-scroll-hidden'));
+        await menu.evaluate(summary => summary.click());
         assert.equal(await menu.evaluate(summary => summary.parentElement.open), true);
         await waitForHeader(true);
-        if (retreatPage) await menu.evaluate(summary => summary.click());
-        else {
-          const { x, y, width: menuWidth, height } = await menu.boundingBox();
-          await page.mouse.click(x + menuWidth / 2, y + height / 2);
-        }
+        await menu.evaluate(summary => summary.click());
         await waitForHeader(false);
       }
 
-      if (pathname === '/') {
-        const heroEnd = await page.locator('.home-hero').evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
-        await scrollTo(heroEnd + 160);
-        await waitForHeader(false);
-        await waitForHeaderSurface(false);
-        await scrollTo(heroEnd + 80);
-        await waitForHeader(true);
-        await waitForHeaderSurface(false);
-      }
       await scrollTo(0);
-      await waitForHeader(!retreatPage);
-      if (!retreatPage) await waitForHeaderSurface(true);
+      await waitForHeader(false);
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');

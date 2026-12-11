@@ -33,7 +33,18 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />}
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
-    {autoplay ? null : (
+    {autoplay ? (
+      <div class="retreat-reel__volume">
+        <button type="button" class="is-muted" aria-pressed="false" aria-label={english ? 'Unmute' : 'Activar sonido'}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10h3.2L11 6.4v11.2L7.2 14H4z" />
+            <path class="retreat-reel__volume-wave" d="M14.2 9.2a3.6 3.6 0 0 1 0 5.6M16.6 6.8a6.4 6.4 0 0 1 0 10.4" />
+            <path class="retreat-reel__volume-mute" d="M16 10.2l4 3.6M20 10.2l-4 3.6" />
+          </svg>
+        </button>
+        <input type="range" min="0" max="1" step="0.05" value="0" aria-label={english ? 'Volume' : 'Volumen'} />
+      </div>
+    ) : (
       <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
         <span aria-hidden="true"></span>
       </button>
@@ -58,9 +69,40 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     if (video.autoplay || video.hasAttribute('autoplay')) {
       video.muted = true;
       video.loop = true;
+      const volume = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__volume');
+      const toggle = volume?.querySelector('button');
+      const slider = volume?.querySelector('input');
+      let remembered = 0.8;
+      const paint = () => {
+        if (!toggle || !slider) return;
+        const silent = video.muted || video.volume === 0;
+        const english = document.documentElement.lang.startsWith('en');
+        toggle.setAttribute('aria-pressed', String(!silent));
+        toggle.setAttribute('aria-label', silent ? (english ? 'Unmute' : 'Activar sonido') : (english ? 'Mute' : 'Silenciar'));
+        toggle.classList.toggle('is-muted', silent);
+        slider.value = String(silent ? 0 : video.volume);
+      };
+      toggle?.addEventListener('click', () => {
+        if (video.muted || video.volume === 0) {
+          video.muted = false;
+          video.volume = remembered || 0.8;
+        } else {
+          remembered = video.volume || remembered;
+          video.muted = true;
+        }
+        paint();
+      });
+      slider?.addEventListener('input', () => {
+        const level = Number(slider.value);
+        video.volume = level;
+        video.muted = level === 0;
+        if (level > 0) remembered = level;
+        paint();
+      });
       const start = () => { video.play().catch(() => {}); };
       if (video.readyState >= 2) start();
       else video.addEventListener('canplay', start, { once: true });
+      paint();
       continue;
     }
     if (!play) continue;
@@ -118,6 +160,53 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     border-inline-start: .75rem solid currentColor;
   }
   :is(video, .retreat-reel__play):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .retreat-reel__volume {
+    position: absolute;
+    z-index: 4;
+    top: .9rem;
+    left: .85rem;
+    right: auto;
+    transform: none;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .35rem .55rem .35rem .35rem;
+    border-radius: 999px;
+    background: rgba(20, 24, 18, .72);
+    color: #f7f1e6;
+    pointer-events: auto;
+  }
+  .retreat-reel__volume button {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f7f1e6;
+    color: #1c2618;
+    cursor: pointer;
+  }
+  .retreat-reel__volume svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .retreat-reel__volume svg path:first-child { fill: currentColor; stroke: none; }
+  .retreat-reel__volume .retreat-reel__volume-mute { display: none; }
+  .retreat-reel__volume button.is-muted .retreat-reel__volume-wave { display: none; }
+  .retreat-reel__volume button.is-muted .retreat-reel__volume-mute { display: inline; }
+  .retreat-reel__volume input {
+    width: 0;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    accent-color: #f7f1e6;
+    cursor: pointer;
+    transition: width .2s ease, opacity .2s ease;
+  }
+  .retreat-reel__volume:focus-within input,
+  .retreat-reel__volume:has(button:not(.is-muted)) input {
+    width: 5.5rem;
+    opacity: 1;
+  }
   figcaption {
     display: grid;
     gap: .18rem;
