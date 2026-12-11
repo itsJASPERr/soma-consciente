@@ -21,6 +21,8 @@ const { encounter, requestState } = Astro.props;
 const english = urlLocale(Astro.url.pathname) === 'en';
 const paymentPlans = retreatPlansFor(english);
 const price = (amount: number) => retreatPrice(amount, english);
+const fromPrice = price(paymentPlans[0].amount);
+const phaseCta = english ? 'Reserve My Spot · from ' + fromPrice : 'Reservá tu lugar · desde ' + fromPrice;
 const registrationUrl = offeringUrl(encounter);
 const whatsappUrl = registrationUrl?.startsWith('https://wa.me/') ? registrationUrl : undefined;
 const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
@@ -348,9 +350,9 @@ const registrationSteps = [
                 {requestsEnabled ? (
                   <button class="btn retreat-button retreat-button--reserve" type="button" hidden {...requestFields}
                     {...retreatCta('registration', 'retreat_phase_3', encounter.pageSlug)}
-                  >{english ? 'Reserve My Spot' : 'Reservá tu lugar'} <span aria-hidden="true">→</span></button>
+                  >{phaseCta} <span aria-hidden="true">→</span></button>
                 ) : (
-                  <a class="btn retreat-button retreat-button--reserve" href="#participar">{english ? 'How to join' : 'Cómo participar'} <span aria-hidden="true">↓</span></a>
+                  <a class="btn retreat-button retreat-button--reserve" href="#participar">{phaseCta} <span aria-hidden="true">↓</span></a>
                 )}
               </div>
             </div>
@@ -935,7 +937,14 @@ const registrationSteps = [
   .closing-card__label { letter-spacing: .2em; font-size: .68rem; font-weight: 600; text-transform: uppercase; }
   .closing-card h3 { margin-top: .35rem; font-size: clamp(1.8rem, 5vw, 2.4rem); color: #f7f1e6; }
   .closing-card p:not(.closing-card__label) { max-width: 28ch; margin-top: .45rem; }
-  .closing-card :global(.retreat-button.btn) { margin-top: 1.15rem; width: min(100%, 18rem); }
+  .closing-card :global(.retreat-button.btn) {
+    width: min(100%, 22rem);
+    margin-top: 1.15rem;
+    font-family: var(--font-body);
+    font-size: .95rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
 
   @media (min-width: 880px) {
     .retreat-inner { width: min(36rem, calc(100% - 3rem)); }

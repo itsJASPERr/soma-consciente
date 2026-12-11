@@ -68,12 +68,12 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     if (video.autoplay || video.hasAttribute('autoplay')) {
       video.loop = true;
       video.volume = 0.8;
-      video.muted = false;
       const volume = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__volume');
       const toggle = volume?.querySelector('button');
       const slider = volume?.querySelector('input');
       let hideTimer = 0;
       let touching = false;
+      let wantSound = true;
       const paint = () => {
         if (!toggle || !slider) return;
         const silent = video.muted || video.volume === 0;
@@ -113,18 +113,35 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         const level = Number(slider.value);
         video.volume = level;
         video.muted = level === 0;
+        wantSound = level > 0;
         paint();
         if (!touching) closeSoon();
+        if (video.paused) video.play().catch(() => {});
       });
+      // Start muted so a language change still autoplays on iOS, then turn sound on when allowed.
       const start = () => {
-        video.play().catch(() => {
+        if (!video.paused && video.muted !== wantSound) return;
+        video.muted = true;
+        video.play().then(() => {
+          if (!wantSound) {
+            paint();
+            return;
+          }
+          video.muted = false;
+          if (!video.paused) {
+            paint();
+            return;
+          }
           video.muted = true;
-          paint();
-          video.play().catch(() => {});
+          video.play().finally(paint);
+        }).catch(() => {
+          video.muted = true;
+          video.play().finally(paint);
         });
       };
       if (video.readyState >= 2) start();
       else video.addEventListener('canplay', start, { once: true });
+      window.addEventListener('pageshow', () => { if (video.paused) start(); });
       paint();
       continue;
     }
