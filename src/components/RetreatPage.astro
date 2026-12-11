@@ -158,6 +158,11 @@ const registrationSteps = [
             <p class="retreat-hero__date">{date}</p>
             <p class="retreat-hero__place">{venue}</p>
             <a class="retreat-link" href="#cronograma" {...retreatCta('schedule', 'retreat_hero', encounter.pageSlug)}>Ver el cronograma <span aria-hidden="true">↓</span></a>
+            {requestsEnabled && (
+              <button class="btn retreat-button" type="button" {...requestFields}
+                {...retreatCta('registration', 'retreat_hero', encounter.pageSlug)}
+              >Solicitar un lugar <span aria-hidden="true">→</span></button>
+            )}
           </div>
         </div>
       </div>
@@ -512,7 +517,7 @@ const registrationSteps = [
     padding: 2rem 1.5rem 5rem;
     pointer-events: none;
   }
-  .retreat-hero__overlay a { pointer-events: auto; }
+  .retreat-hero__overlay a, .retreat-hero__overlay button { pointer-events: auto; }
   .retreat-hero__copy h1 {
     font-size: clamp(2.4rem, 8vw, 4.5rem);
     line-height: 1.05;
