@@ -608,7 +608,8 @@ const registrationSteps = [
     background: #1a2218;
     color: #f7f1e6;
   }
-  .retreat-hero__video { position: absolute; inset: 0; }
+  .retreat-hero__video { position: absolute; inset: 0; overflow: hidden; }
+  .retreat-hero__video :global(figcaption) { display: none; }
   .retreat-hero__video :global(.retreat-reel),
   .retreat-hero__video :global(.retreat-reel__player) { height: 100%; }
   .retreat-hero__video :global(.retreat-reel__volume) {

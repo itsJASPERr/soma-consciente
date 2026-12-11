@@ -68,12 +68,13 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     if (video.autoplay || video.hasAttribute('autoplay')) {
       video.loop = true;
       video.volume = 0.8;
+      video.muted = false;
+      for (const track of video.textTracks) track.mode = 'disabled';
       const volume = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__volume');
       const toggle = volume?.querySelector('button');
       const slider = volume?.querySelector('input');
       let hideTimer = 0;
       let touching = false;
-      let wantSound = true;
       const paint = () => {
         if (!toggle || !slider) return;
         const silent = video.muted || video.volume === 0;
@@ -113,27 +114,17 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         const level = Number(slider.value);
         video.volume = level;
         video.muted = level === 0;
-        wantSound = level > 0;
         paint();
         if (!touching) closeSoon();
         if (video.paused) video.play().catch(() => {});
       });
-      // Start muted so a language change still autoplays on iOS, then turn sound on when allowed.
+      // Prefer sound. If the browser blocks that, keep the picture playing muted.
       const start = () => {
-        if (!video.paused && video.muted !== wantSound) return;
-        video.muted = true;
+        if (!video.paused && !video.muted) return;
+        video.volume = 0.8;
+        video.muted = false;
         video.play().then(() => {
-          if (!wantSound) {
-            paint();
-            return;
-          }
-          video.muted = false;
-          if (!video.paused) {
-            paint();
-            return;
-          }
-          video.muted = true;
-          video.play().finally(paint);
+          paint();
         }).catch(() => {
           video.muted = true;
           video.play().finally(paint);
