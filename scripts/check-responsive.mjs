@@ -323,6 +323,22 @@ try{
     return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
   });
   await page.getByRole('heading', { name: 'Domingo 24' }).waitFor();
+  // The video entrance and complete six-part journey must remain available on mobile.
+  const heroVideo = retreatHero.locator('video');
+  assert.equal(await heroVideo.count(), 1);
+  assert.equal(await heroVideo.getAttribute('preload'), 'none');
+  assert.equal(await heroVideo.getAttribute('autoplay'), null);
+  assert.match(await heroVideo.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
+  const journey = page.locator('#cronograma');
+  assert.equal(await journey.locator('.retreat-day').count(), 2);
+  assert.equal(await journey.locator('.retreat-journey__sessions > li').count(), 4);
+  const firstSchedule = journey.locator('.retreat-day__details').first();
+  assert.equal(await firstSchedule.getAttribute('open'), null);
+  await firstSchedule.locator('summary').click();
+  assert.equal(await firstSchedule.locator('.retreat-timeline li').count(), 7);
+  assert.ok(await firstSchedule.getAttribute('open') !== null);
+  await firstSchedule.locator('summary').click();
+
   const hasRetreatRequests = (await page.locator('form[data-retreat-edition]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasRetreatRequests);
   const registration = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
