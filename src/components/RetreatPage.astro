@@ -263,6 +263,7 @@ const registrationSteps = [
         </div>
 
         <div class="timeline">
+          <div class="timeline__track">
           <div class="timeline__line" aria-hidden="true"></div>
 
           <div class="phase">
@@ -364,6 +365,7 @@ const registrationSteps = [
               </ol>
               <p class="phase__note">{english ? 'Included with the retreat. Times are shared on WhatsApp after the in-person days.' : 'Están incluidos en el retiro. Los horarios se comparten por WhatsApp después de los días presenciales.'}</p>
             </div>
+          </div>
           </div>
 
           <div class="phase phase--closing">
@@ -813,14 +815,15 @@ const registrationSteps = [
   .retreat-journey .retreat-label { color: #e7d7b8; }
   .retreat-journey h2, .retreat-journey h3, .retreat-journey h4 { color: #f7f1e6; }
   .retreat-journey h2 { font-size: clamp(2.2rem, 6.5vw, 3.15rem); }
-  .timeline { position: relative; display: grid; gap: 2.1rem; }
+  .timeline { position: relative; display: grid; gap: 2.4rem; }
+  .timeline__track { position: relative; display: grid; gap: 2.1rem; }
   .timeline__line {
     position: absolute;
     left: 1.275rem;
     top: .2rem;
     bottom: 0;
     width: 1px;
-    background: linear-gradient(#f0d7a2, rgba(214, 176, 112, .2));
+    background: linear-gradient(#f0d7a2, rgba(214, 176, 112, .35));
   }
   .phase {
     display: grid;
@@ -976,8 +979,8 @@ const registrationSteps = [
 
   .phase--closing {
     display: block;
-    margin-top: 1.6rem;
-    padding-left: calc(2.55rem + .75rem);
+    margin-top: 0;
+    padding-left: 0;
   }
   .closing-card {
     position: relative;
