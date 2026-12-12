@@ -253,6 +253,26 @@ La estructura de Aula → Curso → Sección → Lección está implementada en 
 
 La guía completa para editar: `docs/content-guide.md`. No hay aún historial personal, cuentas ni contenido protegido.
 
+## Borradores de Instagram con Zernio
+
+La clave se lee de `ZERNIO_API_KEY` o de `.env.zernio.local` (ignorado por Git).
+Estos comandos se ejecutan localmente y usan el SDK oficial de Zernio.
+
+```bash
+pnpm run zernio:accounts
+pnpm run zernio:draft --account <id-instagram> --caption-file caption.txt \
+  --media-url https://soma-consciente.com/og/soma-consciente.png
+```
+
+Elegí el ID de la cuenta de Instagram de SOMA del listado. Usá un archivo UTF-8
+para el texto y una URL pública HTTPS de la imagen o del video. Repetí
+`--media-url` para un carrusel de hasta diez imágenes, en el orden deseado.
+Para un Reel, usá un solo MP4 o MOV. El comando crea un borrador que podés
+revisar en Zernio. Si un intento vence, repetir los mismos argumentos dentro
+de 24 horas usa la misma clave de idempotencia.
+
+Las pruebas locales se ejecutan con `pnpm run test:zernio`.
+
 ## Open Graph / social previews
 
 Every public route generates Open Graph and Twitter Card tags (title, description,
