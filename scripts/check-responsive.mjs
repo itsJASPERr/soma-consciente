@@ -327,7 +327,8 @@ try{
   assert.equal(await heroVideo.count(), 1);
   assert.notEqual(await heroVideo.getAttribute('autoplay'), null);
   assert.notEqual(await heroVideo.getAttribute('loop'), null);
-  assert.equal(await heroVideo.getAttribute('muted'), null);
+  assert.notEqual(await heroVideo.getAttribute('playsinline'), null);
+  assert.equal(await retreatHero.locator('.retreat-reel__volume').count(), 1);
   assert.match(await heroVideo.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
   const journey = page.locator('#cronograma');
   assert.equal(await journey.locator('.retreat-day').count(), 2);

@@ -22,14 +22,15 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       height="960"
       preload={autoplay ? 'auto' : 'none'}
       playsinline
+      muted={autoplay}
       controls={!autoplay}
       autoplay={autoplay}
       loop={autoplay}
     >
       <source src={file} type="video/mp4" />
-      {english
+      {!autoplay && (english
         ? <track kind="captions" src={path('/media/retreat/reels/music-en.vtt')} srclang="en" label="English" />
-        : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />}
+        : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />)}
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
     {autoplay ? (
@@ -66,10 +67,6 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
 
     const play = video.parentElement?.querySelector<HTMLButtonElement>('.retreat-reel__play');
     if (video.autoplay || video.hasAttribute('autoplay')) {
-      video.loop = true;
-      video.volume = 0.8;
-      video.muted = false;
-      for (const track of video.textTracks) track.mode = 'disabled';
       const volume = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__volume');
       const toggle = volume?.querySelector('button');
       const slider = volume?.querySelector('input');
@@ -116,22 +113,40 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         video.muted = level === 0;
         paint();
         if (!touching) closeSoon();
-        if (video.paused) video.play().catch(() => {});
+        if (video.paused) {
+          video.classList.add('is-playing');
+          video.play().catch(() => {});
+        }
       });
-      // Prefer sound. If the browser blocks that, keep the picture playing muted.
-      const start = () => {
-        if (!video.paused && !video.muted) return;
-        video.volume = 0.8;
+      video.loop = true;
+      video.defaultMuted = true;
+      video.muted = true;
+      video.volume = 0.8;
+      const showFrame = () => video.classList.add('is-playing');
+      const enableSound = () => {
         video.muted = false;
-        video.play().then(() => {
+        video.volume = 0.8;
+        if (!video.paused) {
           paint();
+          return;
+        }
+        video.classList.remove('is-playing');
+        video.muted = true;
+        video.play().then(showFrame).finally(paint);
+      };
+      const start = () => {
+        video.muted = true;
+        video.play().then(() => {
+          showFrame();
+          enableSound();
         }).catch(() => {
           video.muted = true;
-          video.play().finally(paint);
+          video.play().then(showFrame).finally(paint);
         });
       };
-      if (video.readyState >= 2) start();
-      else video.addEventListener('canplay', start, { once: true });
+      video.addEventListener('playing', showFrame);
+      start();
+      video.addEventListener('loadeddata', () => { if (video.paused) start(); }, { once: true });
       window.addEventListener('pageshow', () => { if (video.paused) start(); });
       paint();
       continue;
