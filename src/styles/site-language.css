@@ -25,6 +25,8 @@
 .journey-page { --journey-ground: light-dark(#f6efe3, var(--paper)); }
 .journey-band:has(> .section-wave) { padding-bottom: 4.5rem; }
 .page-hero:has(> .section-wave) { padding-bottom: 6.75rem; }
+/* The wave is the seam. A hairline on that same edge cuts across the curve. */
+main:has(section:last-of-type > .section-wave) + .site-footer { border-top: 0; }
 @media (max-height: 520px) {
   .home-hero { --home-wave: 2.4rem; }
 }
