@@ -21,8 +21,6 @@ const { encounter, requestState } = Astro.props;
 const english = urlLocale(Astro.url.pathname) === 'en';
 const paymentPlans = retreatPlansFor(english);
 const price = (amount: number) => retreatPrice(amount, english);
-const fromPrice = price(paymentPlans[0].amount);
-const phaseCta = english ? 'Reserve My Spot · from ' + fromPrice : 'Reservá tu lugar · desde ' + fromPrice;
 const registrationUrl = offeringUrl(encounter);
 const whatsappUrl = registrationUrl?.startsWith('https://wa.me/') ? registrationUrl : undefined;
 const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
@@ -85,13 +83,6 @@ const eventMarker = (iso: string) => {
   return { iso, weekday: label(weekday), day: String(date.getUTCDate()), month: label(month) };
 };
 const retreatMarkers = [encounter.startDate, encounter.endDate].map(eventMarker);
-const firstOnlineWednesday = new Date(encounter.endDate + 'T00:00:00Z');
-firstOnlineWednesday.setUTCDate(firstOnlineWednesday.getUTCDate() + ((3 - firstOnlineWednesday.getUTCDay() + 7) % 7 || 7));
-const onlineMarkers = [0, 1, 2, 3].map(index => {
-  const date = new Date(firstOnlineWednesday);
-  date.setUTCDate(date.getUTCDate() + index * 14);
-  return eventMarker(date.toISOString().slice(0, 10));
-});
 const daysFormatter = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
 const [firstDay, secondDay] = [encounter.startDate, encounter.endDate].map(value => {
   const label = daysFormatter.format(new Date(value));
@@ -184,7 +175,7 @@ const registrationSteps = [
           </div>
           <p class="retreat-hero__watch">
             {english ? 'Watch event video' : 'Ver el video del encuentro'}
-            <span>(1 min)</span>
+            <span>{english ? '(23 seconds)' : '(23 segundos)'}</span>
           </p>
           <div class="retreat-hero__meta">
             <p class="retreat-hero__place">{venue}</p>
@@ -246,8 +237,8 @@ const registrationSteps = [
       <div class="retreat-landscape__image" style={`background-image: url(${path('/media/photography/mountains-el-nucleo.jpg')})`}></div>
       <div class="retreat-landscape__copy">
         <p class="retreat-label">{english ? 'The full experience' : 'La experiencia completa'}</p>
-        <h2>{english ? 'A Journey in 3 Phases' : 'Un camino en 3 fases'}</h2>
-        <p>{english ? 'An in-person immersion, followed by guided online integration.' : 'Una inmersión presencial, seguida de integración online guiada.'}</p>
+        <h2>{english ? 'Two in-person days and four online sessions' : 'Dos días presenciales y cuatro encuentros online'}</h2>
+        <p>Incluye los dos días y cuatro encuentros grupales de integración online.</p>
         <a class="retreat-landscape__more" href="#cronograma">{english ? 'See the timeline' : 'Ver el recorrido'} <span aria-hidden="true">↓</span></a>
       </div>
       <div class="retreat-wave retreat-wave--bottom retreat-wave--night" aria-hidden="true">
@@ -259,7 +250,7 @@ const registrationSteps = [
       <div class="retreat-inner">
         <div class="retreat-section-head">
           <p class="retreat-label">{english ? 'The experience timeline' : 'El recorrido'}</p>
-          <h2 id="timeline-title">{english ? 'From Immersion to Lasting Integration' : 'De la inmersión a la integración'}</h2>
+          <h2 id="timeline-title">{english ? 'Two days and four online sessions' : 'Dos días y cuatro encuentros online'}</h2>
         </div>
 
         <div class="timeline">
@@ -336,56 +327,12 @@ const registrationSteps = [
               </span>
             </div>
             <div class="phase__content">
-              <ol class="online-cards retreat-journey__sessions" role="list">
-                {[
-                  { n: '1', title: english ? 'Re-ground' : 'Volver a enraizar', desc: english ? 'Bring the retreat into your daily life.' : 'Llevar el retiro a la vida de todos los días.', image: '/media/photography/encuentro-entre-los-arboles.webp' },
-                  { n: '2', title: english ? 'Re-pattern' : 'Reconocer el cambio', desc: english ? "Explore what's shifting and release what's not." : 'Explorar lo que se mueve y soltar lo que no.', image: '/media/photography/escritura-en-el-diario.webp' },
-                  { n: '3', title: english ? 'Re-connect' : 'Reconectar', desc: english ? 'Deepen practice, support, and community.' : 'Profundizar la práctica, el apoyo y la comunidad.', image: '/media/photography/circulo-de-integracion.webp' },
-                  { n: '4', title: english ? 'Re-integrate' : 'Reintegrar', desc: english ? 'Consolidate insights and step forward with clarity.' : 'Reunir lo aprendido y seguir con más claridad.', image: '/media/photography/meditacion-en-las-dunas.webp' },
-                ].map((session, index) => (
-                  <li class="timeline-event">
-                    <time class="timeline-event__date" datetime={onlineMarkers[index].iso}>
-                      <span>{onlineMarkers[index].weekday}</span>
-                      <strong>{onlineMarkers[index].day}</strong>
-                      <span>{onlineMarkers[index].month}</span>
-                    </time>
-                    <article class="online-card">
-                      <div class="online-card__photo" style={`background-image: url(${path(session.image)})`}></div>
-                      <div class="online-card__body">
-                        <p class="online-card__label">
-                          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.2" rx="1.4" /><path d="M2.2 6.2h11.6M5.2 2.2v2.2M10.8 2.2v2.2" /></svg>
-                          {english ? 'Online session ' : 'Sesión '}{session.n}
-                        </p>
-                        <h4>{session.title}</h4>
-                        <p>{session.desc}</p>
-                      </div>
-                    </article>
-                  </li>
-                ))}
-              </ol>
-              <p class="phase__note">{english ? 'Included with the retreat. Times are shared on WhatsApp after the in-person days.' : 'Están incluidos en el retiro. Los horarios se comparten por WhatsApp después de los días presenciales.'}</p>
+              <p><strong>4</strong> encuentros grupales de integración online</p>
+              <p>Están incluidos en el retiro. Nos volvemos a encontrar para compartir lo vivido y llevarlo a lo cotidiano.</p>
+              <p class="phase__note">Los horarios se comparten por WhatsApp después de los días presenciales.</p>
+              <a class="retreat-link" href={path('/acompanamiento/#circulos')}>Conocer los círculos <span aria-hidden="true">↗</span></a>
             </div>
           </div>
-          </div>
-
-          <div class="phase phase--closing">
-            <div class="closing-card" style={`background-image: url(${path('/media/photography/mountain-sunrise.jpg')})`}>
-              <span class="phase__icon phase__icon--closing" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M8.1 8.7c1.5 0 2.4 1.3 3.9 3.3 1.2 1.7 2.1 3.3 3.9 3.3 1.6 0 2.8-1.3 2.8-3.3s-1.2-3.3-2.8-3.3c-1.8 0-2.7 1.6-3.9 3.3-1.2 1.7-2.1 3.3-3.9 3.3-1.6 0-2.8-1.3-2.8-3.3s1.2-3.3 2.8-3.3Z" /></svg>
-              </span>
-              <div class="closing-card__overlay">
-                <p class="closing-card__label">{english ? 'Phase 3' : 'Fase 3'}</p>
-                <h3>{english ? 'A Lasting Practice' : 'Una práctica que permanece'}</h3>
-                <p>{english ? 'Carry the tools, community, and momentum beyond the experience.' : 'Llevá las herramientas, la comunidad y el impulso más allá de la experiencia.'}</p>
-                {requestsEnabled ? (
-                  <button class="btn retreat-button retreat-button--reserve" type="button" hidden {...requestFields}
-                    {...retreatCta('registration', 'retreat_phase_3', encounter.pageSlug)}
-                  >{phaseCta} <span aria-hidden="true">→</span></button>
-                ) : (
-                  <a class="btn retreat-button retreat-button--reserve" href="#participar">{phaseCta} <span aria-hidden="true">↓</span></a>
-                )}
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -619,12 +566,12 @@ const registrationSteps = [
   .retreat-hero__video :global(figcaption) { display: none; }
   .retreat-hero__video :global(.retreat-reel),
   .retreat-hero__video :global(.retreat-reel__player) { height: 100%; }
-  .retreat-hero__video :global(.retreat-reel__volume) {
+  .retreat-hero__video :global(.retreat-reel__controls) {
     top: auto;
-    right: .45rem;
-    bottom: .7rem;
+    right: .75rem;
+    bottom: 6.2rem;
     left: auto;
-    z-index: 5;
+    z-index: 6;
   }
   .retreat-hero__video :global(video) {
     width: 100%;
@@ -988,53 +935,10 @@ const registrationSteps = [
   .timeline-card .retreat-timeline li:first-child { border-top: 0; }
   .retreat-timeline__when { color: #e4c48a; font-size: .75rem; font-weight: 600; }
   .timeline-card .retreat-timeline p { font-size: .8rem; line-height: 1.35; }
-  .phase__note { margin-top: .75rem; color: #ddd4c6; font-size: .8rem; }
-
-  .phase--closing {
-    display: block;
-    margin-top: 0;
-    padding-left: 0;
-  }
-  .closing-card {
-    position: relative;
-    min-height: 19rem;
-    border: 1px solid rgba(232, 206, 154, .4);
-    border-radius: 1.35rem;
-    background-position: center 40%;
-    background-size: cover;
-    overflow: visible;
-  }
-  .phase__icon--closing {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(circle at 40% 30%, #f0d2a6, #c48b5a);
-    color: #4a3018;
-    border-color: #f6e4c4;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
-  }
-  .closing-card__overlay {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 19rem;
-    padding: 3.1rem 1.3rem 1.4rem;
-    border-radius: inherit;
-    text-align: center;
-    background: linear-gradient(to top, rgba(28, 20, 14, .55), rgba(80, 48, 32, .18) 55%, rgba(255, 220, 180, .08));
-  }
-  .closing-card__label { letter-spacing: .2em; font-size: .68rem; font-weight: 600; text-transform: uppercase; }
-  .closing-card h3 { margin-top: .35rem; font-size: clamp(1.8rem, 5vw, 2.4rem); color: #f7f1e6; }
-  .closing-card p:not(.closing-card__label) { max-width: 28ch; margin-top: .45rem; }
-  .closing-card :global(.retreat-button.btn) {
-    width: min(100%, 22rem);
-    margin-top: 1.15rem;
-    font-family: var(--font-body);
-    font-size: .95rem;
-    line-height: 1.25;
-    text-wrap: balance;
-  }
+  .phase__content > p + p,
+  .phase__content > a { margin-top: .7rem; }
+  .phase__note { color: #ddd4c6; font-size: .92rem; }
+  .phase__content > a { color: #f3e6c8; }
 
   @media (min-width: 880px) {
     .retreat-inner { width: min(36rem, calc(100% - 3rem)); }

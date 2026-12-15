@@ -24,7 +24,7 @@ const links = [
   { label: 'Equipo', href: '/equipo/' }
 ];
 ---
-<header class="site-header" data-reveal-header={reveal || undefined} data-hero-conceal={reveal || undefined}>
+<header class="site-header" data-reveal-header={reveal || undefined}>
   <div class="container header-inner">
     <Brand />
     <nav class="desktop-nav" aria-label="Navegación principal">
@@ -66,38 +66,53 @@ const links = [
 
     const finishIntro = () => header.removeAttribute('data-intro-hidden');
     let coverHero = null;
+    let homeHero = null;
     const syncCoverHero = () => {
+      if (homeHero) {
+        // The homepage nav stays on screen at rest. Only the retreat film conceals it.
+        header.removeAttribute('data-hero-conceal');
+        header.removeAttribute('data-intro-hidden');
+        header.toggleAttribute('data-over-home-hero', homeHero.getBoundingClientRect().bottom > header.offsetHeight);
+      } else {
+        header.removeAttribute('data-over-home-hero');
+      }
       if (!coverHero) return;
-      // Slide in after a short scroll, while the hero still covers most of the screen.
       const bottom = coverHero.getBoundingClientRect().bottom;
       const conceal = bottom > window.innerHeight * 0.85;
       header.toggleAttribute('data-hero-conceal', conceal);
       header.removeAttribute('data-intro-hidden');
       if (!conceal) header.removeAttribute('data-scroll-hidden');
-      header.toggleAttribute('data-over-home-hero', coverHero.classList.contains('home-hero') && bottom > header.offsetHeight);
     };
     const watchCoverHero = () => {
-      coverHero = document.querySelector('.home-hero, .retreat-hero');
-      if (!coverHero) {
+      homeHero = document.querySelector('.home-hero');
+      coverHero = document.querySelector('.retreat-hero');
+      if (homeHero && !coverHero) header.removeAttribute('data-hero-conceal');
+      if (!homeHero && !coverHero) {
         header.removeAttribute('data-hero-conceal');
         return;
       }
       header.classList.add('site-header--over-hero');
       syncCoverHero();
-      heroInView = coverHero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
+      const hero = coverHero || homeHero;
+      heroInView = hero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
     };
     if (header.hasAttribute('data-reveal-header')) {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       header.classList.add('site-header--reveal');
-      document.addEventListener('DOMContentLoaded', watchCoverHero);
-      window.addEventListener('resize', syncCoverHero);
-      window.addEventListener('pageshow', watchCoverHero);
-      if (!motion.matches && window.scrollY <= 8) {
+      const begin = () => {
+        watchCoverHero();
+        // The homepage header stays clickable at rest. Other reveal pages keep the short intro.
+        if (document.querySelector('.home-hero') || motion.matches || window.scrollY > 8) return;
+        if (header.hasAttribute('data-hero-conceal')) return;
         header.setAttribute('data-intro-hidden', '');
         window.setTimeout(finishIntro, 4000);
         header.addEventListener('focusin', finishIntro, { once: true });
         motion.addEventListener('change', finishIntro, { once: true });
-      }
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
+      else begin();
+      window.addEventListener('resize', syncCoverHero);
+      window.addEventListener('pageshow', watchCoverHero);
     }
 
     // Ignore overscroll at either end of the page.

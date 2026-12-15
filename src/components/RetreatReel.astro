@@ -24,7 +24,6 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       playsinline
       muted={autoplay}
       controls={!autoplay}
-      autoplay={autoplay}
       loop={autoplay}
     >
       <source src={file} type="video/mp4" />
@@ -34,15 +33,32 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
     {autoplay ? (
-      <div class="retreat-reel__volume">
-        <button type="button" aria-expanded="false" aria-label={english ? 'Volume' : 'Volumen'}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 10h3.2L11 6.4v11.2L7.2 14H4z" />
-            <path class="retreat-reel__volume-wave" d="M14.2 9.2a3.6 3.6 0 0 1 0 5.6M16.6 6.8a6.4 6.4 0 0 1 0 10.4" />
-            <path class="retreat-reel__volume-mute" d="M16 10.2l4 3.6M20 10.2l-4 3.6" />
+      <div class="retreat-reel__controls">
+        <button
+          type="button"
+          class="retreat-reel__pause is-paused"
+          aria-pressed="true"
+          data-pause-label={english ? 'Pause video' : 'Pausar el video'}
+          data-play-label={english ? 'Play video' : 'Reproducir el video'}
+          aria-label={english ? 'Play video' : 'Reproducir el video'}
+        >
+          <svg class="retreat-reel__pause-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z" />
+          </svg>
+          <svg class="retreat-reel__play-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5z" />
           </svg>
         </button>
-        <input type="range" min="0" max="1" step="0.05" value="0.8" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />
+        <div class="retreat-reel__volume">
+          <button type="button" aria-expanded="false" aria-label={english ? 'Volume' : 'Volumen'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10h3.2L11 6.4v11.2L7.2 14H4z" />
+              <path class="retreat-reel__volume-wave" d="M14.2 9.2a3.6 3.6 0 0 1 0 5.6M16.6 6.8a6.4 6.4 0 0 1 0 10.4" />
+              <path class="retreat-reel__volume-mute" d="M16 10.2l4 3.6M20 10.2l-4 3.6" />
+            </svg>
+          </button>
+          <input type="range" min="0" max="1" step="0.05" value="0.8" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />
+        </div>
       </div>
     ) : (
       <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
@@ -58,25 +74,43 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
 
 <script>
   const videos = document.querySelectorAll<HTMLVideoElement>('.retreat-reel video');
+  const pausedBySibling = new WeakSet<HTMLVideoElement>();
   for (const video of videos) {
     video.addEventListener('play', () => {
       for (const other of videos) {
-        if (other !== video) other.pause();
+        if (other !== video && !other.paused) {
+          pausedBySibling.add(other);
+          other.pause();
+        }
       }
     });
 
     const play = video.parentElement?.querySelector<HTMLButtonElement>('.retreat-reel__play');
-    if (video.autoplay || video.hasAttribute('autoplay')) {
-      const volume = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__volume');
+    const controls = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__controls');
+    if (controls) {
+      const volume = controls.querySelector<HTMLElement>('.retreat-reel__volume');
       const toggle = volume?.querySelector('button');
       const slider = volume?.querySelector('input');
+      const pauseButton = controls.querySelector<HTMLButtonElement>('.retreat-reel__pause');
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       let hideTimer = 0;
       let touching = false;
+      let userPaused = false;
+      let holdingSound = false;
+      let started = false;
       const paint = () => {
         if (!toggle || !slider) return;
         const silent = video.muted || video.volume === 0;
         toggle.classList.toggle('is-muted', silent);
         slider.value = String(silent ? 0 : video.volume);
+      };
+      const paintPlayback = () => {
+        if (!pauseButton) return;
+        const paused = video.paused;
+        pauseButton.classList.toggle('is-paused', paused);
+        pauseButton.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        const label = paused ? pauseButton.dataset.playLabel : pauseButton.dataset.pauseLabel;
+        if (label) pauseButton.setAttribute('aria-label', label);
       };
       const closeSoon = () => {
         window.clearTimeout(hideTimer);
@@ -90,6 +124,82 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         volume?.classList.add('is-open');
         toggle?.setAttribute('aria-expanded', 'true');
         closeSoon();
+      };
+      const showFrame = () => video.classList.add('is-playing');
+      const resumeMuted = () => {
+        if (userPaused || motion.matches) return;
+        video.defaultMuted = true;
+        video.muted = true;
+        if (!video.paused) {
+          showFrame();
+          paint();
+          paintPlayback();
+          return;
+        }
+        video.play().then(showFrame).catch(() => paintPlayback()).finally(paint);
+      };
+      const enableSound = () => {
+        if (userPaused || motion.matches) return;
+        video.volume = 0.8;
+        video.muted = false;
+        if (video.paused) {
+          resumeMuted();
+          return;
+        }
+        holdingSound = true;
+        const onPause = () => {
+          if (userPaused || pausedBySibling.has(video)) {
+            pausedBySibling.delete(video);
+            holdingSound = false;
+            return;
+          }
+          if (!holdingSound) return;
+          holdingSound = false;
+          resumeMuted();
+        };
+        video.addEventListener('pause', onPause, { once: true });
+        window.setTimeout(() => {
+          if (!holdingSound) return;
+          holdingSound = false;
+          video.removeEventListener('pause', onPause);
+        }, 800);
+        paint();
+      };
+      const stopForMotion = () => {
+        userPaused = true;
+        holdingSound = false;
+        started = false;
+        video.autoplay = false;
+        video.removeAttribute('autoplay');
+        if (!video.paused) video.pause();
+        paintPlayback();
+      };
+      const start = () => {
+        if (motion.matches) {
+          stopForMotion();
+          return;
+        }
+        if (userPaused) return;
+        if (started && !video.paused) return;
+        started = true;
+        userPaused = false;
+        video.defaultMuted = true;
+        video.muted = true;
+        video.loop = true;
+        video.autoplay = true;
+        video.setAttribute('autoplay', '');
+        video.setAttribute('loop', '');
+        video.play().then(() => {
+          showFrame();
+          enableSound();
+          paintPlayback();
+        }).catch(() => {
+          video.muted = true;
+          video.play().then(showFrame).catch(() => paintPlayback()).finally(() => {
+            paint();
+            paintPlayback();
+          });
+        });
       };
       toggle?.addEventListener('click', (event) => {
         event.preventDefault();
@@ -114,41 +224,48 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         paint();
         if (!touching) closeSoon();
         if (video.paused) {
+          userPaused = false;
+          started = true;
           video.classList.add('is-playing');
-          video.play().catch(() => {});
+          video.play().then(showFrame).catch(() => paintPlayback()).finally(paintPlayback);
         }
       });
-      video.loop = true;
-      video.defaultMuted = true;
-      video.muted = true;
-      video.volume = 0.8;
-      const showFrame = () => video.classList.add('is-playing');
-      const enableSound = () => {
-        video.muted = false;
-        video.volume = 0.8;
-        if (!video.paused) {
-          paint();
-          return;
+      pauseButton?.addEventListener('click', () => {
+        if (video.paused) {
+          userPaused = false;
+          started = true;
+          video.play().then(() => {
+            showFrame();
+            enableSound();
+            paintPlayback();
+          }).catch(() => paintPlayback());
+        } else {
+          userPaused = true;
+          holdingSound = false;
+          video.pause();
+          paintPlayback();
         }
-        video.classList.remove('is-playing');
-        video.muted = true;
-        video.play().then(showFrame).finally(paint);
-      };
-      const start = () => {
-        video.muted = true;
-        video.play().then(() => {
-          showFrame();
-          enableSound();
-        }).catch(() => {
-          video.muted = true;
-          video.play().then(showFrame).finally(paint);
-        });
-      };
-      video.addEventListener('playing', showFrame);
-      start();
-      video.addEventListener('loadeddata', () => { if (video.paused) start(); }, { once: true });
-      window.addEventListener('pageshow', () => { if (video.paused) start(); });
+      });
+      video.addEventListener('playing', () => {
+        showFrame();
+        paintPlayback();
+      });
+      video.addEventListener('pause', paintPlayback);
+      motion.addEventListener('change', () => {
+        if (motion.matches) stopForMotion();
+      });
+      video.volume = 0.8;
+      if (motion.matches) stopForMotion();
+      else start();
+      video.dataset.filmReady = 'true';
+      video.addEventListener('loadeddata', () => {
+        if (video.paused && !userPaused && !motion.matches) start();
+      }, { once: true });
+      window.addEventListener('pageshow', () => {
+        if (video.paused && !userPaused && !motion.matches) start();
+      });
       paint();
+      paintPlayback();
       continue;
     }
     if (!play) continue;
@@ -206,6 +323,39 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     border-inline-start: .75rem solid currentColor;
   }
   :is(video, .retreat-reel__play):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .retreat-reel__controls {
+    position: absolute;
+    z-index: 5;
+    right: .45rem;
+    bottom: .7rem;
+    display: flex;
+    align-items: flex-end;
+    gap: .4rem;
+    pointer-events: auto;
+  }
+  .retreat-reel__pause {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #1c2618;
+    color: #f7f1e6;
+    cursor: pointer;
+  }
+  .retreat-reel__pause svg { width: 1rem; height: 1rem; fill: currentColor; }
+  .retreat-reel__pause .retreat-reel__play-icon { display: none; }
+  .retreat-reel__pause.is-paused .retreat-reel__pause-icon { display: none; }
+  .retreat-reel__pause.is-paused .retreat-reel__play-icon { display: block; }
+  .retreat-reel__controls .retreat-reel__volume {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+  }
   .retreat-reel__volume {
     position: absolute;
     z-index: 5;

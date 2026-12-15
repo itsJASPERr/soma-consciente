@@ -171,23 +171,38 @@ try{
       }, translucent);
       const retreatPage = pathname === '/encuentros/retiro-enero-2027/';
       const heroSelector = retreatPage ? '.retreat-hero' : '.home-hero';
-      await scrollTo(32);
-      await waitForHeader(false);
-      const heroEnd = await page.locator(heroSelector).evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
-      const revealAt = await page.locator(heroSelector).evaluate(hero => {
-        const end = window.scrollY + hero.getBoundingClientRect().bottom;
-        return Math.ceil(end - window.innerHeight * 0.85 + 32);
-      });
-      await scrollTo(revealAt);
-      await waitForHeader(true);
-      if (!retreatPage) await waitForHeaderSurface(true);
-      await scrollTo(heroEnd + 80);
-      await waitForHeader(true);
-      if (!retreatPage) await waitForHeaderSurface(false);
-      await scrollTo(heroEnd + 220);
-      await waitForHeader(true);
-      await scrollTo(24);
-      await waitForHeader(false);
+      if (!retreatPage) {
+        await scrollTo(0);
+        await waitForHeader(true);
+        await waitForHeaderSurface(true);
+        const clickable = await page.locator('.site-header').evaluate(header => {
+          const style = getComputedStyle(header);
+          const bounds = header.getBoundingClientRect();
+          return style.pointerEvents !== 'none' && bounds.bottom > 1;
+        });
+        assert.equal(clickable, true, 'homepage header is clickable without scrolling');
+        await scrollTo(380);
+        await waitForHeader(false);
+        await scrollTo(48);
+        await waitForHeader(true);
+        await waitForHeaderSurface(true);
+      } else {
+        await scrollTo(32);
+        await waitForHeader(false);
+        const heroEnd = await page.locator(heroSelector).evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
+        const revealAt = await page.locator(heroSelector).evaluate(hero => {
+          const end = window.scrollY + hero.getBoundingClientRect().bottom;
+          return Math.ceil(end - window.innerHeight * 0.85 + 32);
+        });
+        await scrollTo(revealAt);
+        await waitForHeader(true);
+        await scrollTo(heroEnd + 80);
+        await waitForHeader(true);
+        await scrollTo(heroEnd + 220);
+        await waitForHeader(true);
+        await scrollTo(24);
+        await waitForHeader(false);
+      }
 
       if (width === 375) {
         const menu = page.locator('.mobile-nav summary');
@@ -195,11 +210,11 @@ try{
         assert.equal(await menu.evaluate(summary => summary.parentElement.open), true);
         await waitForHeader(true);
         await menu.evaluate(summary => summary.click());
-        await waitForHeader(false);
+        await waitForHeader(!retreatPage);
       }
 
       await scrollTo(0);
-      await waitForHeader(false);
+      await waitForHeader(!retreatPage);
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');
@@ -322,17 +337,32 @@ try{
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
     return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
   });
-  // The hero video plays on its own, then repeats, and the six-part journey stays available.
+  // The hero video plays on its own, then repeats. Online sessions stay undated.
   const heroVideo = retreatHero.locator('video');
   assert.equal(await heroVideo.count(), 1);
   assert.notEqual(await heroVideo.getAttribute('autoplay'), null);
   assert.notEqual(await heroVideo.getAttribute('loop'), null);
   assert.notEqual(await heroVideo.getAttribute('playsinline'), null);
+  assert.equal(await retreatHero.locator('.retreat-reel__pause').count(), 1);
   assert.equal(await retreatHero.locator('.retreat-reel__volume').count(), 1);
+  assert.equal(await retreatHero.getByText('(23 segundos)').count(), 1);
   assert.match(await heroVideo.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
   const journey = page.locator('#cronograma');
   assert.equal(await journey.locator('.retreat-day').count(), 2);
-  assert.equal(await journey.locator('.retreat-journey__sessions > li').count(), 4);
+  assert.equal(await journey.locator('time.timeline-event__date').count(), 2);
+  assert.equal(await journey.getByText('Los horarios se comparten por WhatsApp después de los días presenciales.').count(), 1);
+  assert.equal(await page.getByText('Volver a enraizar').count(), 0);
+  assert.equal(await page.getByText('Fase 3').count(), 0);
+  assert.equal(await page.getByRole('heading', { name: 'Un camino en 3 fases' }).count(), 0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => {
+    const video = document.querySelector('.retreat-hero video');
+    const pause = document.querySelector('.retreat-hero .retreat-reel__pause');
+    return video?.dataset.filmReady === 'true' && video.paused && !video.hasAttribute('autoplay') && pause?.getAttribute('aria-pressed') === 'true';
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload({ waitUntil: 'load' });
   const firstSchedule = journey.locator('.retreat-day__details').first();
   assert.equal(await firstSchedule.getAttribute('open'), null);
   await firstSchedule.locator('summary').click();
