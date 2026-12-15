@@ -1,0 +1,11 @@
+---
+interface Props {
+  /** Color of the next surface. Cream meets the footer and the homepage values strip. */
+  tone?: 'cream' | 'ground' | 'paper';
+}
+
+const { tone = 'cream' } = Astro.props;
+---
+<div class:list={['section-wave', tone !== 'cream' && `section-wave--${tone}`]} aria-hidden="true">
+  <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
+</div>

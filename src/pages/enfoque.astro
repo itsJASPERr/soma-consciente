@@ -1,5 +1,6 @@
 ---
 import EditorialPhoto from '../components/EditorialPhoto.astro';
+import SectionWave from '../components/SectionWave.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { loadHomepage } from '../lib/home';
 import { mediaUrl } from '../lib/media';
@@ -38,6 +39,7 @@ const principles = [
     <div class="container journey-band__one">
       <blockquote class="journey-band__quote">La persona permanece en el centro. Las prácticas están al servicio de su proceso.</blockquote>
     </div>
+    <SectionWave tone="ground" />
   </section>
   <section class="container principles" aria-label="Principios de SOMA">
     {principles.map(({ title, description }) => (

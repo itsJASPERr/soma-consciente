@@ -1,6 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import EditorialPhoto from '../components/EditorialPhoto.astro';
+import SectionWave from '../components/SectionWave.astro';
 import OfferingAction from '../components/OfferingAction.astro';
 import SignupDialog from '../components/SignupDialog.astro';
 import SomaAulaSymbol from '../components/SomaAulaSymbol.astro';
@@ -143,6 +144,7 @@ const circlePhoto = getOnlineCirclePhoto(home);
         <a class="btn btn--light" href={path('/acompanamiento/#circulos')}>Conocer los círculos <span aria-hidden="true">↗</span></a>
       </div>
     </div>
+    <SectionWave />
   </section>
   {showDialog && <SignupDialog />}
 </SiteLayout>
@@ -295,7 +297,7 @@ const circlePhoto = getOnlineCirclePhoto(home);
   .event-benefit {
     margin-top: 1rem;
     padding-inline-start: .85rem;
-    border-inline-start: 2px solid var(--line);
+    border-inline-start: 2px solid light-dark(#8d6a45, #e4c48a);
     font-size: .94rem;
   }
   .event-benefit h4 { margin: 0 0 .15rem; color: var(--pine-dark); font-size: 1em; }

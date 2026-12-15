@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import SectionWave from '../components/SectionWave.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import SomaAulaSymbol from '../components/SomaAulaSymbol.astro';
 import TeamPracticePhoto from '../components/TeamPracticePhoto.astro';
@@ -93,6 +94,7 @@ const heroPhoto = {
             </a>
           </div>
         </div>
+        <SectionWave />
       </section>
     )}
   </div>
@@ -105,9 +107,9 @@ const heroPhoto = {
   .team-page :is(h1, h2) { color: var(--pine-dark); line-height: 1.02; }
   .team-page em { color: var(--journey-clay); }
   .team-page .team-label {
-    color: var(--journey-clay);
-    font: 700 .73rem/1.4 var(--font-body, sans-serif);
-    letter-spacing: .15em;
+    color: light-dark(#8d6a45, #e4c48a);
+    font: 600 .68rem/1.4 var(--font-body, sans-serif);
+    letter-spacing: .22em;
     text-transform: uppercase;
   }
   .team-hero { background: radial-gradient(ellipse at 92% 4%, var(--surface-sand), transparent 55%); }
@@ -219,7 +221,7 @@ const heroPhoto = {
     align-items: center;
     justify-content: space-between;
     gap: 1.2rem;
-    padding-block: clamp(2.3rem, 5.7vw, 4.25rem);
+    padding-block: clamp(2.3rem, 5.7vw, 4.25rem) calc(clamp(2.3rem, 5.7vw, 4.25rem) + 3.2rem);
   }
   .team-retreat h2 { margin-bottom: .55rem; color: inherit; font-size: clamp(2rem, 4.1vw, 3.4rem); }
   .team-retreat__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem; }

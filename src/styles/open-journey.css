@@ -17,7 +17,19 @@
 }
 .journey-page .btn:not(.btn--outline, .btn--light, :disabled):hover { background: var(--rust-fill-hover); }
 .journey-page .header-cta { background: var(--rust-fill); color: var(--on-rust); }
-.journey-page .eyebrow { color: var(--journey-clay); }
+.journey-page:not(:has(.retreat-hero)) .btn:not(.btn--outline, .btn--light, .btn--rust) {
+  border: 0;
+  background: #24362c;
+  color: #f7f1e6;
+  font-weight: 600;
+}
+.journey-page:not(:has(.retreat-hero)) .btn:not(.btn--outline, .btn--light, .btn--rust, :disabled):hover {
+  background: #1b2b23;
+  color: #f7f1e6;
+  transform: none;
+}
+.journey-page:not(:has(.retreat-hero)) .header-cta { background: #24362c; color: #f7f1e6; }
+.journey-page .eyebrow:not(.eyebrow--light) { color: light-dark(#8d6a45, #e4c48a); }
 .journey-page .eyebrow--light { color: #f8d2ad; }
 .journey-hero {
   display: grid;
@@ -42,9 +54,11 @@
 .journey-lead {
   margin: .85rem 0;
   max-inline-size: 51ch;
-  color: var(--muted);
-  font-size: clamp(1rem, 1.55vw, 1.16rem);
-  line-height: 1.53;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.35;
 }
 .journey-actions {
   display: flex;

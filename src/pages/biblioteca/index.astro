@@ -1,5 +1,6 @@
 ---
 import EditorialPhoto from '../../components/EditorialPhoto.astro';
+import SectionWave from '../../components/SectionWave.astro';
 import ResourceList from '../../components/ResourceList.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { loadResources } from '../../lib/content';
@@ -41,6 +42,7 @@ const image = featured && { src: mediaUrl(featured.image), alt: featured.imageAl
       <h2>Un primer paso es suficiente.</h2>
       <p>Adaptá cada práctica a tu situación, escuchá tus límites y elegí a tu propio ritmo.</p>
     </div>
+    <SectionWave />
   </section>
 </SiteLayout>
 

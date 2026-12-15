@@ -3,6 +3,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import ProgramWaitlist from './ProgramWaitlist.astro';
 import RetreatReel from './RetreatReel.astro';
 import SomaAulaSymbol from './SomaAulaSymbol.astro';
+import SectionWave from './SectionWave.astro';
 import SignupDialog from './SignupDialog.astro';
 import { loadAulas, loadResources } from '../lib/content';
 import { loadHomepage } from '../lib/home';
@@ -92,6 +93,7 @@ const calendar = [
     <a class="home-hero__down" href="#nuestros-valores" aria-label="Bajar a nuestros valores">
       <span aria-hidden="true">↓</span>
     </a>
+    <SectionWave />
   </section>
 
   <ul class="home-values" id="nuestros-valores" aria-label="Nuestros valores" role="list">
@@ -157,7 +159,7 @@ const calendar = [
                   <h3><a href={event.href} {...(edition ? retreatCta('details', 'home_calendar_title', edition) : {})}>{event.title}</a></h3>
                   {event.venue && <p class="home-calendar__venue">{event.venue}</p>}
                 </div>
-                <a class={featured ? 'btn btn--rust' : 'journey-link'} href={event.href} {...(edition ? retreatCta('details', 'home_calendar_link', edition) : {})}>{edition ? 'Ver el encuentro' : 'Ver el evento'} <span aria-hidden="true">↗</span></a>
+                <a class={featured ? 'btn' : 'journey-link'} href={event.href} {...(edition ? retreatCta('details', 'home_calendar_link', edition) : {})}>{edition ? 'Ver el encuentro' : 'Ver el evento'} <span aria-hidden="true">↗</span></a>
               </div>
             </li>
           );
@@ -289,7 +291,8 @@ const calendar = [
   }
   .home-hero__down {
     position: absolute;
-    inset: auto auto clamp(.75rem, 2.7vh, 1.65rem) 50%;
+    z-index: 3;
+    inset: auto auto calc(var(--home-wave, 4rem) + .6rem) 50%;
     display: grid;
     place-items: center;
     inline-size: 44px;
@@ -306,7 +309,7 @@ const calendar = [
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: .6rem clamp(.9rem, 4.6vw, 3.15rem);
+    gap: .55rem 0;
     margin: 0;
     padding: 1.1rem 6%;
     list-style: none;
@@ -314,9 +317,15 @@ const calendar = [
     background: var(--cream);
     color: var(--pine-dark);
     font-size: .71rem;
-    font-weight: 700;
-    letter-spacing: .11em;
+    font-weight: 600;
+    letter-spacing: .14em;
     text-transform: uppercase;
+  }
+  .home-values li { padding-inline: clamp(.7rem, 2.4vw, 1.35rem); }
+  @media (min-width: 720px) {
+    .home-values li + li {
+      border-inline-start: 1px solid light-dark(rgba(90, 68, 42, .28), rgba(244, 236, 220, .22));
+    }
   }
   .program-section {
     padding-block-start: clamp(3.5rem, 8vw, 6.5rem);
@@ -526,7 +535,8 @@ const calendar = [
     aspect-ratio: 1.85;
     object-fit: cover;
     object-position: 54% 45%;
-    border-radius: 1.15rem;
+    border-radius: 1.05rem;
+    box-shadow: 0 0 0 1px light-dark(rgba(141, 106, 69, .55), rgba(228, 196, 138, .45));
   }
   .home-calendar__content {
     display: flex;
@@ -645,7 +655,8 @@ const calendar = [
     aspect-ratio: 1.73;
     object-fit: cover;
     object-position: 50% 48%;
-    border-radius: .65rem;
+    border-radius: 1.05rem;
+    box-shadow: 0 0 0 1px light-dark(rgba(141, 106, 69, .4), rgba(228, 196, 138, .35));
     margin-block-end: .38rem;
   }
   .home-library__feature h3, .home-library__list h3 { margin: 0; color: var(--pine-dark); }

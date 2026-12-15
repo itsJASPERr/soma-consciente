@@ -51,7 +51,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .container{width:min(1190px,calc(100% - 64px));margin-inline:auto}
 .section{padding:94px 0}
 .section--tight{padding:65px 0}
-.eyebrow{font-size:.72rem;letter-spacing:.19em;text-transform:uppercase;color:var(--terra);font-weight:700;line-height:1.5}
+.eyebrow{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:light-dark(#8d6a45,#e4c48a);font-weight:600;line-height:1.4}
 .eyebrow--light{color:rgba(255,255,255,.76)}
 .section-intro{max-width:690px;color:var(--muted);font-size:1.08rem}
 .section-heading{margin:0 0 18px}
