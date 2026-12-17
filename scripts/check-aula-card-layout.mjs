@@ -62,8 +62,12 @@ try {
       const resp=await page.goto(ROOT+route,{waitUntil:'domcontentloaded',timeout:10000});
       if(!resp?.ok()){failures.push(width+' '+route+' returned '+resp?.status());continue;}
       await page.waitForLoadState('load',{timeout:4500}).catch(()=>{});
-      const directoryLink = page.locator('.site-header nav a[href="/aulas/"], .site-footer nav a[href="/aulas/"]');
-      if (await directoryLink.count()) failures.push(width+'px '+route+': site navigation still links to the Aula directory');
+      const directoryLinks = page.locator('.site-header nav a[href="/aulas/"]');
+      const directoryLabels = await directoryLinks.allTextContents();
+      const expectedLabel = availableAulas.length ? 'Aulas' : 'Aulas En preparación';
+      if (directoryLabels.length !== 2 || directoryLabels.some(label => label.trim().replace(/\s+/g, ' ') !== expectedLabel)) {
+        failures.push(width+'px '+route+': Aula directory link or release label is missing from the desktop or mobile menu');
+      }
       if (route === '/') {
         const program = page.locator('#metodologia');
         if (await page.locator('.aula-card').count()) failures.push(width+'px /: homepage shows Aula cards');
@@ -128,9 +132,10 @@ try {
         }
         for (const [index, item] of upcoming.entries()) {
           const title = item.querySelector('h2')?.textContent.trim();
-          const isDisabled = item.getAttribute('role') === 'link' && item.getAttribute('aria-disabled') === 'true';
-          if (title !== upcomingAulas[index]?.name || !isDisabled || item.hasAttribute('href') ||
-              item.tabIndex >= 0 || item.querySelector('a, button') || getComputedStyle(item).filter !== 'grayscale(1)') {
+          const status = item.querySelector('p')?.textContent.trim();
+          if (title !== upcomingAulas[index]?.name || status !== 'En preparación' ||
+              item.getAttribute('role') === 'link' || item.hasAttribute('href') ||
+              item.tabIndex >= 0 || item.querySelector('a, button')) {
             problems.push('Upcoming Aula has invalid name or interactive state: '+title);
           }
           if (item.scrollWidth > item.clientWidth + 2) problems.push('Upcoming Aula overflows: '+title);

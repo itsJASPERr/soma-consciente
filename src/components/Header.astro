@@ -34,7 +34,7 @@ const current = (href: string) => {
           </summary>
           <ul>
             {group.children.map(link => (
-              <li><a href={path(link.href)} aria-current={link.href.includes('#') ? undefined : current(link.href)} data-nav-section={link.href.split('#')[1]}>{link.label}{link.href === '/aulas/' && aulasInPreparation && <small>En preparación</small>}</a></li>
+              <li><a href={path(link.href)} aria-current={link.href.includes('#') ? undefined : current(link.href)} data-nav-section={link.href.split('#')[1]}>{link.label}{link.href === '/aulas/' && aulasInPreparation && <small>{' '}En preparación</small>}</a></li>
             ))}
           </ul>
         </details>
@@ -58,7 +58,7 @@ const current = (href: string) => {
           <div class="mobile-nav-group">
             <p>{group.label}</p>
             {group.children.map(link => (
-              <a href={path(link.href)} aria-current={link.href.includes('#') ? undefined : current(link.href)} data-nav-section={link.href.split('#')[1]}>{link.label}{link.href === '/aulas/' && aulasInPreparation && <small>En preparación</small>}</a>
+              <a href={path(link.href)} aria-current={link.href.includes('#') ? undefined : current(link.href)} data-nav-section={link.href.split('#')[1]}>{link.label}{link.href === '/aulas/' && aulasInPreparation && <small>{' '}En preparación</small>}</a>
             ))}
           </div>
         ) : (
