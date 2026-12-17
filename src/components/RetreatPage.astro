@@ -545,7 +545,7 @@ const registrationSteps = [
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
-    object-position: center 52%;
+    object-position: center 36%;
     border-radius: 0;
   }
   .retreat-hero::after {
@@ -585,6 +585,7 @@ const registrationSteps = [
   }
   @media (max-width: 640px) {
     .retreat-hero { text-align: center; }
+    .retreat-hero__video :global(video) { object-position: center 52%; }
     .retreat-hero::after { background: linear-gradient(0deg, #101e16dc, #101e1696 58%, #101e1680); }
     .retreat-hero :is(h1, .journey-lead) { margin-inline: auto; }
     .retreat-hero :is(.journey-actions, .retreat-hero__links) { justify-content: center; }
