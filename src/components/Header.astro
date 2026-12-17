@@ -153,6 +153,11 @@ const current = (href: string) => {
     inset: 0 0 auto;
     z-index: 30;
   }
+  .site-header:has(~ :global(main) :global(.retreat-hero)) {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+  }
   .site-header[data-scroll-hidden]:not(:has(.mobile-nav[open], .header-group[open], :focus-visible)) {
     transform: translateY(-100%);
     pointer-events: none;

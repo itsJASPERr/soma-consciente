@@ -195,6 +195,8 @@ try{
         await waitForHeaderSurface(false);
         const date = await page.locator('.retreat-hero__date').boundingBox();
         const action = await page.locator('.retreat-hero .retreat-button').boundingBox();
+        const film = await page.locator('.retreat-hero video').boundingBox();
+        assert.ok(film && film.y <= 1 && film.height >= 899, 'retreat video fills the first viewport');
         assert.ok(date && date.y >= 0 && date.y + date.height < 900, 'retreat date appears in the first viewport');
         assert.ok(action && action.y + action.height < 900, 'retreat action appears in the first viewport');
         await scrollTo(380);
@@ -363,15 +365,19 @@ try{
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
     return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
   });
-  const filmLink = retreatHero.getByRole('link', { name: 'Ver el video del encuentro' });
-  assert.equal(await filmLink.getAttribute('href'), '#impresiones');
-  const film = page.locator('#impresiones video').first();
-  assert.equal(await film.getAttribute('autoplay'), null);
-  assert.equal(await film.getAttribute('preload'), 'none');
+  const film = retreatHero.locator('video');
+  assert.notEqual(await film.getAttribute('loop'), null);
+  assert.notEqual(await film.getAttribute('playsinline'), null);
   assert.match(await film.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
+  await film.evaluate(video => {
+    if (!video.muted) throw new Error('The retreat film should start muted.');
+  });
+  assert.equal(await retreatHero.locator('.retreat-reel__pause').count(), 1);
   const journey = page.locator('#cronograma');
   assert.equal(await journey.locator('.retreat-day').count(), 2);
   assert.equal(await journey.locator('time.timeline-event__date').count(), 2);
+  const circleDates = () => journey.locator('.circle-dates time').evaluateAll(dates => dates.map(date => date.dateTime));
+  assert.deepEqual(await circleDates(), ['2027-02-07', '2027-02-21', '2027-03-07', '2027-03-21']);
   assert.equal(await journey.getByText('Los horarios se comparten por WhatsApp después de los días presenciales.').count(), 1);
   assert.equal(await page.getByText('Volver a enraizar').count(), 0);
   assert.equal(await page.getByText('Fase 3').count(), 0);
@@ -384,6 +390,12 @@ try{
   await firstSchedule.locator('summary').click();
 
   const hasRetreatRequests = (await page.locator('form[data-retreat-edition]').count()) === 1;
+  const timelineAction = journey.locator('.retreat-timeline-action .retreat-button');
+  if (hasRetreatRequests) {
+    await verifyRetreatCta(timelineAction, 'registration', 'retreat_timeline', januaryEdition);
+  } else {
+    assert.equal(await timelineAction.getAttribute('href'), '#participar');
+  }
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasRetreatRequests);
   const registration = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(registration, 'whatsapp', 'retreat_registration', januaryEdition);
@@ -540,6 +552,7 @@ try{
   if (hasRetreatRequests) assert.equal(februaryRegistrationUrl, februaryRequest);
   await februaryDetails.click();
   await page.waitForURL('**' + februaryPath);
+  assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
   const februaryJoin = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(februaryJoin, 'whatsapp', 'retreat_registration', februaryEdition);
   const februaryWhatsapp = new URL(await februaryJoin.getAttribute('href'));

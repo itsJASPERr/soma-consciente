@@ -74,12 +74,10 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
 
 <script>
   const videos = document.querySelectorAll<HTMLVideoElement>('.retreat-reel video');
-  const pausedBySibling = new WeakSet<HTMLVideoElement>();
   for (const video of videos) {
     video.addEventListener('play', () => {
       for (const other of videos) {
         if (other !== video && !other.paused) {
-          pausedBySibling.add(other);
           other.pause();
         }
       }
@@ -96,7 +94,6 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       let hideTimer = 0;
       let touching = false;
       let userPaused = false;
-      let holdingSound = false;
       let started = false;
       const paint = () => {
         if (!toggle || !slider) return;
@@ -126,48 +123,8 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         closeSoon();
       };
       const showFrame = () => video.classList.add('is-playing');
-      const resumeMuted = () => {
-        if (userPaused || motion.matches) return;
-        video.defaultMuted = true;
-        video.muted = true;
-        if (!video.paused) {
-          showFrame();
-          paint();
-          paintPlayback();
-          return;
-        }
-        video.play().then(showFrame).catch(() => paintPlayback()).finally(paint);
-      };
-      const enableSound = () => {
-        if (userPaused || motion.matches) return;
-        video.volume = 0.8;
-        video.muted = false;
-        if (video.paused) {
-          resumeMuted();
-          return;
-        }
-        holdingSound = true;
-        const onPause = () => {
-          if (userPaused || pausedBySibling.has(video)) {
-            pausedBySibling.delete(video);
-            holdingSound = false;
-            return;
-          }
-          if (!holdingSound) return;
-          holdingSound = false;
-          resumeMuted();
-        };
-        video.addEventListener('pause', onPause, { once: true });
-        window.setTimeout(() => {
-          if (!holdingSound) return;
-          holdingSound = false;
-          video.removeEventListener('pause', onPause);
-        }, 800);
-        paint();
-      };
       const stopForMotion = () => {
         userPaused = true;
-        holdingSound = false;
         started = false;
         video.autoplay = false;
         video.removeAttribute('autoplay');
@@ -189,16 +146,9 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         video.autoplay = true;
         video.setAttribute('autoplay', '');
         video.setAttribute('loop', '');
-        video.play().then(() => {
-          showFrame();
-          enableSound();
+        video.play().then(showFrame).catch(() => {}).finally(() => {
+          paint();
           paintPlayback();
-        }).catch(() => {
-          video.muted = true;
-          video.play().then(showFrame).catch(() => paintPlayback()).finally(() => {
-            paint();
-            paintPlayback();
-          });
         });
       };
       toggle?.addEventListener('click', (event) => {
@@ -234,14 +184,9 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         if (video.paused) {
           userPaused = false;
           started = true;
-          video.play().then(() => {
-            showFrame();
-            enableSound();
-            paintPlayback();
-          }).catch(() => paintPlayback());
+          video.play().then(showFrame).catch(() => {}).finally(paintPlayback);
         } else {
           userPaused = true;
-          holdingSound = false;
           video.pause();
           paintPlayback();
         }
