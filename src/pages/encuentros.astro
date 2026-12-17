@@ -40,20 +40,11 @@ const circlePhoto = getOnlineCirclePhoto(home);
           <span class="eyebrow">Encuentros presenciales</span>
           <h1 id="encuentro-title">{encounter.title}</h1>
           <p class="journey-lead">{encounter.description}</p>
-          <ul class="retreat-areas" aria-label="Cuatro áreas del retiro">
-            {areas.map((area) => (
-              <li>
-                <span class="soma-symbol-badge" data-symbol={area.symbol} aria-hidden="true">
-                  <SomaAulaSymbol symbol={area.symbol} />
-                </span>
-                <span>{area.name}</span>
-              </li>
-            ))}
-          </ul>
+          <a class="btn" href="#proximas-fechas">Ver próximas fechas <span aria-hidden="true">↓</span></a>
         </div>
         <EditorialPhoto image={encountersPhoto} class="journey-photo--encounters" priority />
       </div>
-      <div class="container retreat-dates">
+      <div class="container retreat-dates" id="proximas-fechas">
         <h2>Próximas fechas</h2>
         <div class="event-grid">
           {retreatEditions.map((event, index) => {
@@ -74,13 +65,6 @@ const circlePhoto = getOnlineCirclePhoto(home);
                     {event.venue && <p class="event-meta"><Icon name="iconoir:map-pin" size={18} aria-hidden="true" /><span>{event.venue}</span></p>}
                     <p class="event-meta"><Icon name="iconoir:language" size={18} aria-hidden="true" /><span>{event.language}</span></p>
                   </div>
-                  {event.details && (
-                    <div class="event-benefit">
-                      <h4>Qué incluye</h4>
-                      <p>{event.details}</p>
-                      <a class="journey-link" href={path('/acompanamiento/#circulos')}>Conocer los círculos <span aria-hidden="true">↗</span></a>
-                    </div>
-                  )}
                   <div class="event-card__actions">
                     <a class="btn event-card__details" href={path(event.href)} {...retreatCta('details', 'event_card_details', event.pageSlug)}>Ver programa y precios <span aria-hidden="true">↗</span></a>
                     {requestsEnabled ? (
@@ -94,18 +78,6 @@ const circlePhoto = getOnlineCirclePhoto(home);
                     )}
                   </div>
                 </div>
-                {featured && (
-                  <figure class="event-card__photo">
-                    <img
-                      src={path('/media/retreat/caballos-en-el-bosque.webp')}
-                      alt="Una persona sentada cerca de varios caballos en un claro del bosque"
-                      width="1280"
-                      height="718"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </figure>
-                )}
               </section>
             );
           })}
@@ -140,7 +112,18 @@ const circlePhoto = getOnlineCirclePhoto(home);
     <div class:list={['container', 'journey-hero', 'continuity', { 'journey-hero--photo': circlePhoto.src }]}>
       <EditorialPhoto image={circlePhoto} class="journey-photo--circle" />
       <div>
-        <h2>Después del encuentro</h2>
+        <h2>Qué incluye el retiro</h2>
+        <p>Dos días presenciales en Casa Sabia para compartir estas cuatro prácticas.</p>
+          <ul class="retreat-areas" aria-label="Cuatro áreas del retiro">
+            {areas.map((area) => (
+              <li>
+                <span class="soma-symbol-badge" data-symbol={area.symbol} aria-hidden="true">
+                  <SomaAulaSymbol symbol={area.symbol} />
+                </span>
+                <span>{area.name}</span>
+              </li>
+            ))}
+          </ul>
         <p>Cada retiro incluye cuatro encuentros grupales de integración online. Después del retiro, el equipo te comparte por WhatsApp los horarios y cómo sumarte.</p>
         <a class="btn btn--light" href={path('/acompanamiento/#circulos')}>Conocer los círculos <span aria-hidden="true">↗</span></a>
       </div>
@@ -165,7 +148,7 @@ const circlePhoto = getOnlineCirclePhoto(home);
     justify-items: center;
     gap: .4rem;
     min-width: 0;
-    color: var(--pine-dark);
+    color: inherit;
     font-size: .82rem;
     font-weight: 700;
     line-height: 1.3;
@@ -193,25 +176,23 @@ const circlePhoto = getOnlineCirclePhoto(home);
   }
   .event-card h3 { margin: 0 0 .35rem; color: var(--pine-dark); font-size: clamp(1.45rem, 2.4vw, 1.9rem); }
   .event-card--featured, .event-card--date {
-    grid-column: 1 / -1;
     padding: 0;
     border-inline: 0;
   }
   .event-card--date {
-    border-radius: 0;
+    border-radius: 22px;
     background: transparent;
   }
   .event-card--featured {
     display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: 0;
     overflow: clip;
   }
-  .event-card--featured + .event-card--date { border-block-start: 0; }
   .event-card__content { min-width: 0; }
   .event-card--featured .event-card__content { padding: clamp(1.25rem, 4vw, 2.65rem); }
-  .event-card--date .event-card__content { padding-block: clamp(1.45rem, 4vw, 2.75rem); }
+  .event-card--date .event-card__content { padding: clamp(1.25rem, 4vw, 2.65rem); }
   .event-card .event-card__date {
     color: var(--journey-clay);
     font-size: .9rem;
@@ -229,35 +210,6 @@ const circlePhoto = getOnlineCirclePhoto(home);
     flex-wrap: wrap;
     gap: .4rem 1rem;
     font-size: .94rem;
-  }
-  .event-card__photo {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    align-items: center;
-    overflow: clip;
-    margin: 0;
-    padding: clamp(1rem, 3.5vw, 2.5rem);
-    background: var(--pine-band);
-  }
-  .event-card__photo::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 14% -6% 12% 2%;
-    border: 1px solid #b99a64;
-    border-radius: 57% 43% 49% 45% / 65% 32% 61% 36%;
-    transform: rotate(-13deg);
-  }
-  .event-card__photo img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1.37;
-    object-fit: cover;
-    object-position: center 42%;
-    border-radius: 52% 44% 51% 43% / 60% 39% 54% 42%;
-    box-shadow: 0 0 0 1px #d7ba85;
   }
   .event-card__actions {
     display: flex;
@@ -295,25 +247,13 @@ const circlePhoto = getOnlineCirclePhoto(home);
     color: var(--pine-dark);
   }
   .event-meta :global(svg) { flex: none; color: var(--terra); }
-  .event-benefit {
-    margin-top: 1rem;
-    padding-inline-start: .85rem;
-    border-inline-start: 2px solid light-dark(#8d6a45, #e4c48a);
-    font-size: .94rem;
-  }
-  .event-benefit h4 { margin: 0 0 .15rem; color: var(--pine-dark); font-size: 1em; }
-  .event-benefit p { margin: 0; }
-  .event-benefit .journey-link { margin-top: .28rem; font-size: .89rem; }
-  .event-note { margin: .55rem 0 0; color: var(--muted); font-size: .9rem; }
   .continuity { padding-block: clamp(1.75rem, 3.7vw, 3rem); }
+  .retreat-areas { margin-block: 1.25rem; }
   .continuity.journey-hero--photo { grid-template-columns: minmax(0,.75fr) minmax(0,1.25fr); }
   .continuity h2 { font-size: clamp(1.85rem, 3.7vw, 3.6rem); margin-block-end: .6rem; }
   .continuity p { max-inline-size: 58ch; }
   @media (max-width: 720px) {
     .event-card--featured { grid-template-columns: minmax(0, 1fr); }
-    .event-card__photo { grid-row: 1; padding: 1rem; }
-    .event-card__photo img { aspect-ratio: 2.05; }
-    .event-card__photo::before { inset: 5% 10% 5% 4%; }
     .event-card__actions :global(.btn) { flex: 1 1 auto; }
     .continuity.journey-hero--photo { grid-template-columns: minmax(0,1fr); }
     .continuity > div { grid-row: 1; }

@@ -59,7 +59,7 @@ const first=tree.sections.flatMap(group=>group.lessons.filter(hasPublicLessonPag
     <div class="section-head"><div><span class="eyebrow">Un mapa, no una obligación</span><h2>Las etapas del recorrido</h2><p>Las lecciones gratuitas se pueden explorar ahora. Las vistas previas muestran únicamente una presentación pública; los contenidos exclusivos permanecen bloqueados hasta disponer de acceso seguro.</p></div></div>
     <div class="course-program__layout">
       <div class="course-program__main"><CourseOutline tree={tree} course={course} aulaSlug={aula.slug}/></div>
-      <aside class="course-program__aside"><div class="content-panel"><SomaAulaSymbol symbol={aula.symbol}/><h3>Desde tu propia experiencia.</h3><p>Este espacio no se trata de dominar una técnica. Es una invitación a escuchar, expresar y cultivar una relación más consciente con la música.</p><a class="text-link" href={path('/aulas/'+aula.slug+'/')}>Volver al Aula <Icon name="iconoir:arrow-up-right" size={18}/></a></div></aside>
+      <aside class="course-program__aside"><div class="content-panel"><SomaAulaSymbol symbol={aula.symbol}/><a class="text-link" href={path('/aulas/'+aula.slug+'/')}>Volver al Aula <Icon name="iconoir:arrow-up-right" size={18}/></a></div></aside>
     </div>
   </div></section>
 </div>

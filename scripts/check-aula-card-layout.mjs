@@ -25,7 +25,7 @@ const availableAulas = expectedAulas.filter(aula => !aula.upcoming);
 const upcomingAulas = expectedAulas.filter(aula => aula.upcoming);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Spawn Astro directly so cleanup can terminate the server itself.
-const server=spawn('./node_modules/.bin/astro',['preview','--host','127.0.0.1','--port','4321'],{
+const server=spawn(process.execPath,['./node_modules/astro/bin/astro.mjs','preview','--host','127.0.0.1','--port','4321'],{
   stdio:['ignore','pipe','pipe'],env:process.env
 });
 let serverOutput='';
@@ -99,7 +99,7 @@ try {
                 Math.abs((logoBounds.left + logoBounds.right) - (shapeBounds.left + shapeBounds.right)) > 2 ||
                 Math.abs((logoBounds.top + logoBounds.bottom) - (shapeBounds.top + shapeBounds.bottom)) > 2 ||
                 logo.closest('.program-preview__window')) {
-              problems.push('SOMA logo must be centered on the landscape and outside its crop');
+              problems.push('SOMA logo must be centered within the emblem composition');
             }
           }
           return problems;

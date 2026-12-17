@@ -32,7 +32,7 @@ const heroPhoto = {
         <div class="team-hero__layout">
           <div class="team-hero__copy">
             <p class="team-label">Equipo SOMA</p>
-            <h1 id="team-title">Cuatro miradas, <em>un mismo núcleo.</em></h1>
+            <h1 id="team-title">Quiénes te <em>acompañan en SOMA.</em></h1>
             <p>Somos cuatro personas con recorridos distintos. En SOMA los ponemos en diálogo para acompañar los encuentros presenciales y darle continuidad a lo vivido en los círculos de integración online.</p>
           </div>
           <TeamPracticePhoto photo={heroPhoto} priority />
@@ -60,9 +60,11 @@ const heroPhoto = {
           <div class="team-profile__copy">
             <p class="team-profile__practice">{member.practice}</p>
             <h2 id={member.id + '-name'}>{member.name}</h2>
-            <p>{member.biography}</p>
-            <h3 class="team-label">En SOMA</h3>
             <p>{member.contribution}</p>
+            <details class="team-bio">
+              <summary>Conocé su recorrido</summary>
+              <p>{member.biography}</p>
+            </details>
             <div class="team-profile__contact" role="group" aria-label={'Contacto de ' + member.shortName}>
               <a href={'mailto:' + member.email} aria-label={'Correo electrónico de ' + member.shortName}>
                 <Icon name="iconoir:mail" size={19} aria-hidden="true" /> Correo electrónico
@@ -257,4 +259,7 @@ const heroPhoto = {
     .team-index a:nth-child(even) { border-inline-start: 1px solid var(--line); }
     .team-index a:nth-child(n + 3) { border-top: 1px solid var(--line); }
   }
+  .team-bio summary { cursor: pointer; padding-block: .65rem; font-weight: 700; color: var(--pine-dark); }
+  .team-bio p { max-inline-size: 58ch; }
+  .team-index a { min-block-size: 44px; }
 </style>

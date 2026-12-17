@@ -1,11 +1,12 @@
 ---
 interface Props {
   signupEnabled: boolean;
+  editorial?: boolean;
 }
 
-const { signupEnabled } = Astro.props;
+const { signupEnabled, editorial = false } = Astro.props;
 ---
-<section id="programa-online" class="program-waitlist" aria-labelledby="programa-online-title">
+<section id="programa-online" class:list={['program-waitlist', { 'program-waitlist--editorial': editorial }]} aria-labelledby="programa-online-title">
   <p class="eyebrow">Próximamente</p>
   <h2 id="programa-online-title">Nuestro programa online</h2>
   <p class="program-waitlist__description">Estamos desarrollando nuestro propio programa para acompañarte online.</p>
@@ -58,4 +59,8 @@ const { signupEnabled } = Astro.props;
     font-family: inherit;
   }
   .program-waitlist button[hidden] { display: none; }
+  .program-waitlist--editorial {
+    background: transparent; max-inline-size: none; margin: 0; padding: 0;
+    justify-items: start; text-align: start;
+  }
 </style>

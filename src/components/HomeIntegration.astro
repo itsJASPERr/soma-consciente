@@ -73,4 +73,20 @@ const gestures = [
     .home-integration__layout { grid-template-columns: minmax(0, 1fr); }
     .home-integration__layout > :global(.home-integration__image) { grid-row: 2; max-inline-size: 24rem; justify-self: center; }
   }
+  .home-integration details { border: 0; }
+  .home-integration summary {
+    list-style: none; display: flex; align-items: center; gap: .78rem; color: var(--pine-dark);
+  }
+  .home-integration summary::-webkit-details-marker { display: none; }
+  .home-integration summary::before {
+    content: ''; flex: none; inline-size: 1rem; block-size: 1rem; border: 1px solid var(--pine); border-radius: 50%;
+  }
+  .home-integration details[open] summary { color: var(--terra); }
+  .home-integration details[open] summary::before {
+    background: var(--terra); border-color: var(--terra); box-shadow: inset 0 0 0 3px var(--surface-sage);
+  }
+  .home-integration details p { padding-inline-start: 1.78rem; }
+  @media (max-width: 720px) {
+    .home-integration__image :global(.journey-photo__image) { aspect-ratio: 1.9; }
+  }
 </style>

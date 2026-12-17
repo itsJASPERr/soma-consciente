@@ -47,6 +47,10 @@ const principles = [
       <div><h2>{title}</h2><p>{description}</p></div>
     ))}
   </section>
+  <div class="container approach-next journey-actions">
+    <a class="btn" href={path('/nucleo/')}>Ver cómo se encuentran las prácticas <span aria-hidden="true">↗</span></a>
+    <a class="journey-link" href={path('/biblioteca/pausa-de-presencia/')}>Probar una pausa de presencia <span aria-hidden="true">↗</span></a>
+  </div>
 </SiteLayout>
 
 <style>
@@ -65,4 +69,5 @@ const principles = [
   @media (max-width: 430px) {
     .principles { grid-template-columns: minmax(0,1fr); }
   }
+  .approach-next { padding-block-end: var(--journey-spacing); }
 </style>

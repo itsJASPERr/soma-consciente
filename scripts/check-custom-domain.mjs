@@ -16,8 +16,8 @@ const artifact=readFileSync('dist/CNAME','utf8').trim();
 
 assert.equal(artifact,domain,'The deployed public/CNAME must contain the canonical host.');
 assert.match(html,new RegExp('rel="canonical" href="'+site.replaceAll('.','\\.')+'/"'));
-const headerCta = html.match(/<a\b[^>]*class="header-cta"[^>]*>Ver encuentros\b/)?.[0] ?? '';
-assert.match(headerCta, /href="\/encuentros\/"/, 'Ver encuentros in the header must link to the events page.');
+const navigation = html.match(/<nav\b[^>]*class="desktop-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? '';
+assert.match(navigation, /<a\b[^>]*href="\/encuentros\/"[^>]*>Encuentros<\/a>/, 'The events link must lead to the events page.');
 assert.ok(aulas.includes(`rel="canonical" href="${site}/aulas/"`), 'The Aula directory must retain its canonical URL.');
 assert.match(html,/href="\/biblioteca\/"/,'Biblioteca link must start at the root.');
 assert.match(html,/href="\/_astro\//,'Generated Astro assets must be root-relative.');
