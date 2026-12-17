@@ -42,6 +42,8 @@ jobs:
         run: pnpm run test:waitlist
       - name: Verify WhatsApp webhook and database schema
         run: pnpm run test:whatsapp
+      - name: Verify Zernio draft integration with mocked requests
+        run: pnpm run test:zernio
       - name: Build static site
         env:
           PUBLIC_WAITLIST_ENABLED: ${{ env.BUILD_WITH_WAITLIST }}
