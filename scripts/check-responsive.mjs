@@ -94,9 +94,9 @@ try{
             }
           }
         }
-        const homeHero = document.querySelector('.home-hero');
-        if (homeHero && homeHero.getBoundingClientRect().height < window.innerHeight - 1) {
-          problems.push('homepage hero is shorter than the viewport');
+        const heroAction = document.querySelector('.home-hero__action');
+        if (heroAction && heroAction.getBoundingClientRect().bottom > window.innerHeight + 1) {
+          problems.push('homepage hero action is below the first viewport');
         }
         const feature = document.querySelector('.participation-feature');
         if (feature && viewport <= 680) {
