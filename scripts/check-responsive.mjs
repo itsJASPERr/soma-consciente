@@ -94,7 +94,11 @@ try{
             }
           }
         }
-        const heroAction = document.querySelector('.home-hero__action');
+        const homeHero = document.querySelector('.home-hero');
+        if (homeHero && homeHero.getBoundingClientRect().height < window.innerHeight - 1) {
+          problems.push('homepage hero does not fill the first viewport');
+        }
+        const heroAction = homeHero?.querySelector('.home-hero__action');
         if (heroAction && heroAction.getBoundingClientRect().bottom > window.innerHeight + 1) {
           problems.push('homepage hero action is below the first viewport');
         }
@@ -292,6 +296,20 @@ try{
   await homeEvents.click();
   await page.waitForURL('**/#proximos-encuentros');
   await page.getByRole('heading', { name: 'Próximos encuentros' }).waitFor();
+  const facilitatorLinks = page.locator('.program-preview__themes a');
+  assert.equal(await facilitatorLinks.count(), 4);
+  const profiles = await facilitatorLinks.evaluateAll(links => links.map(link => ({
+    href: link.getAttribute('href'),
+    height: link.getBoundingClientRect().height,
+  })));
+  assert.deepEqual(profiles.map(profile => profile.href), [
+    '/equipo/#nicole', '/equipo/#jasper', '/equipo/#yanina', '/equipo/#nico-pacha',
+  ]);
+  assert(profiles.every(profile => profile.height >= 44), 'Facilitator links have a 44px target');
+  await facilitatorLinks.last().click();
+  await page.waitForURL('**/equipo/#nico-pacha');
+  await page.locator('article#nico-pacha').waitFor();
+  await page.goto(HOST+BASE+'/');
   const hasUmami = (await page.locator('script[data-website-id]').count()) === 1;
   const januaryEdition = 'retiro-enero-2027';
   const februaryEdition = 'retiro-febrero-2027';

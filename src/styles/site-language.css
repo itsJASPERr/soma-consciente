@@ -12,6 +12,8 @@
 }
 
 .section-wave__wash { opacity: .28; }
+.section-wave--shallow { --section-wave-height: clamp(1.65rem, 3.5vw, 3rem); }
+.section-wave--shallow .section-wave__wash { display: none; }
 .section-wave--ground { color: var(--section-ground, var(--journey-ground)); }
 .section-wave--start svg { transform: rotate(180deg); }
 .section-wave--start { margin-block-start: -1px; }
