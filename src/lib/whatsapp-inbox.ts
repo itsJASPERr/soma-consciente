@@ -6,19 +6,27 @@ type Reply = {
   text_body: string;
   status: 'sending' | 'accepted' | 'failed' | 'unknown';
   created_at: string;
+  meta_http_status: number | null;
+  meta_error_code: number | null;
+  meta_error_subcode: number | null;
 };
+
+type MetaDiagnostic = { httpStatus: number | null; errorCode: number | null; errorSubcode: number | null };
 
 type Message = {
   wa_message_id?: unknown;
   from_wa_id?: unknown;
   wa_timestamp?: unknown;
   text_body?: unknown;
+  business_phone_number_id?: unknown;
   reply_until?: unknown;
 };
 
 type Entry = { at: number; text: string; reply?: Reply };
 type Conversation = {
+  key: string;
   sender: string;
+  lineId: string | null;
   entries: Entry[];
   replyTarget?: { id: string; at: number; until: number };
 };
@@ -48,8 +56,28 @@ const inboxUrl = path('/api/whatsapp/messages');
 const phonePattern = /^[1-9]\d{6,14}$/;
 const pollIntervalMs = 10_000;
 
+function metaDetails(meta?: MetaDiagnostic | null) {
+  if (!meta) return '';
+  return [
+    Number.isSafeInteger(meta.httpStatus) ? 'HTTP ' + meta.httpStatus : '',
+    Number.isSafeInteger(meta.errorCode) ? 'código Meta ' + meta.errorCode : '',
+    Number.isSafeInteger(meta.errorSubcode) ? 'subcódigo ' + meta.errorSubcode : '',
+  ].filter(Boolean).join(' · ');
+}
+
+function replyStatus(reply: Reply) {
+  const label = statuses[reply.status];
+  if (reply.status !== 'failed' && reply.status !== 'unknown') return label;
+  const details = metaDetails({
+    httpStatus: reply.meta_http_status,
+    errorCode: reply.meta_error_code,
+    errorSubcode: reply.meta_error_subcode,
+  });
+  return details ? label + ' (' + details + ')' : label;
+}
+
 function groupConversations(messages: unknown[], replies: Reply[]) {
-  const bySender = new Map<string, Conversation>();
+  const byConversation = new Map<string, Conversation>();
   const byMessage = new Map<string, Conversation>();
   for (const item of messages.slice().reverse()) {
     if (!item || typeof item !== 'object') continue;
@@ -57,11 +85,13 @@ function groupConversations(messages: unknown[], replies: Reply[]) {
     if (typeof message.wa_message_id !== 'string' || typeof message.from_wa_id !== 'string' || !message.from_wa_id) continue;
 
     const sender = message.from_wa_id.replace(/^\+(?=\d+$)/, '');
-    const conversation: Conversation = bySender.get(sender) ?? { sender, entries: [] };
+    const lineId = typeof message.business_phone_number_id === 'string' ? message.business_phone_number_id : null;
+    const key = JSON.stringify([sender, lineId]);
+    const conversation: Conversation = byConversation.get(key) ?? { key, sender, lineId, entries: [] };
     const at = new Date(Number(message.wa_timestamp) * 1_000).getTime() || 0;
     const text = typeof message.text_body === 'string' ? message.text_body : '';
     conversation.entries.push({ at, text });
-    bySender.set(sender, conversation);
+    byConversation.set(key, conversation);
     byMessage.set(message.wa_message_id, conversation);
 
     const until = message.reply_until;
@@ -77,7 +107,7 @@ function groupConversations(messages: unknown[], replies: Reply[]) {
     });
   }
 
-  const conversations = Array.from(bySender.values());
+  const conversations = Array.from(byConversation.values());
   for (const conversation of conversations) conversation.entries.sort((a, b) => a.at - b.at);
   return conversations.sort((a, b) => b.entries.at(-1)!.at - a.entries.at(-1)!.at);
 }
@@ -94,6 +124,8 @@ function mountInbox(inbox: HTMLElement) {
   const status = inbox.querySelector<HTMLElement>('[data-status]')!;
   const inboxActions = inbox.querySelector<HTMLElement>('[data-inbox-actions]')!;
   const refresh = inbox.querySelector<HTMLButtonElement>('[data-refresh]')!;
+  const checkConnection = inbox.querySelector<HTMLButtonElement>('[data-check-connection]')!;
+  const connectionStatus = inbox.querySelector<HTMLElement>('[data-connection-status]')!;
   const autoRefresh = inbox.querySelector<HTMLInputElement>('[data-auto-refresh]')!;
   const senderList = inbox.querySelector<HTMLElement>('[data-senders]')!;
   const back = inbox.querySelector<HTMLButtonElement>('[data-back]')!;
@@ -132,6 +164,10 @@ function mountInbox(inbox: HTMLElement) {
   function renderSenders() {
     const focused = senderList.querySelector<HTMLButtonElement>('button:focus')?.dataset.sender;
     const items = document.createDocumentFragment();
+    const senderCounts = new Map<string, number>();
+    for (const chat of conversations.values()) {
+      senderCounts.set(chat.sender, (senderCounts.get(chat.sender) ?? 0) + 1);
+    }
     for (const chat of conversations.values()) {
       const latest = chat.entries.at(-1)!;
       const item = document.createElement('li');
@@ -140,10 +176,10 @@ function mountInbox(inbox: HTMLElement) {
       const preview = document.createElement('span');
       const time = document.createElement('time');
       button.type = 'button';
-      button.dataset.sender = chat.sender;
+      button.dataset.sender = chat.key;
       button.setAttribute('aria-controls', 'whatsapp-conversation');
-      button.setAttribute('aria-pressed', String(chat.sender === selected));
-      sender.textContent = chat.sender;
+      button.setAttribute('aria-pressed', String(chat.key === selected));
+      sender.textContent = (senderCounts.get(chat.sender) ?? 0) > 1 ? conversationLabel(chat) : chat.sender;
       preview.className = 'sender-preview';
       preview.textContent = (latest.reply ? 'Vos: ' : '') + (latest.text || 'Sin texto');
       time.className = 'sender-time';
@@ -158,6 +194,10 @@ function mountInbox(inbox: HTMLElement) {
 
   function senderButton(sender: string) {
     return senderList.querySelector<HTMLButtonElement>('button[data-sender="' + CSS.escape(sender) + '"]');
+  }
+
+  function conversationLabel(chat: Conversation) {
+    return chat.sender + (chat.lineId ? ' · Línea ' + chat.lineId : ' · Sin línea registrada');
   }
 
   function renderComposer() {
@@ -180,7 +220,7 @@ function mountInbox(inbox: HTMLElement) {
     if (!chat) return;
     const previousScroll = timeline.scrollTop;
     const nearEnd = timeline.scrollHeight - timeline.clientHeight - previousScroll <= 32;
-    chatTitle.textContent = chat.sender;
+    chatTitle.textContent = conversationLabel(chat);
     const canOpenWhatsApp = phonePattern.test(chat.sender);
     whatsapp.hidden = !canOpenWhatsApp;
     if (canOpenWhatsApp) whatsapp.href = 'https://wa.me/' + chat.sender;
@@ -200,7 +240,7 @@ function mountInbox(inbox: HTMLElement) {
       details.append(time);
       if (entry.reply) {
         const state = document.createElement('span');
-        state.textContent = statuses[entry.reply.status];
+        state.textContent = replyStatus(entry.reply);
         details.append(state);
       }
       item.append(text, details);
@@ -252,16 +292,16 @@ function mountInbox(inbox: HTMLElement) {
 
       const next = groupConversations(payload.messages, payload.replies ?? []);
       for (const chat of next) {
-        const attempt = attempts.get(chat.sender);
+        const attempt = attempts.get(chat.key);
         const reply = attempt && chat.entries.find(entry => entry.reply?.request_id === attempt.id)?.reply;
         if (!reply || reply.status === 'sending') continue;
-        attempts.delete(chat.sender);
-        if (reply.status !== 'failed' && drafts.get(chat.sender)?.trim() === attempt.text) drafts.delete(chat.sender);
+        attempts.delete(chat.key);
+        if (reply.status !== 'failed' && drafts.get(chat.key)?.trim() === attempt.text) drafts.delete(chat.key);
       }
 
-      conversations = new Map(next.map(chat => [chat.sender, chat]));
+      conversations = new Map(next.map(chat => [chat.key, chat]));
       const previous = selected;
-      if (!selected || !conversations.has(selected)) selected = next[0]?.sender;
+      if (!selected || !conversations.has(selected)) selected = next[0]?.key;
       repliesEnabled = Boolean(payload.replies_enabled);
       layout.hidden = !selected;
       showStatus(selected ? '' : 'Todavía no hay mensajes.');
@@ -333,7 +373,7 @@ function mountInbox(inbox: HTMLElement) {
         return;
       }
       updated = true;
-      feedbackBySender.set(sender, statuses[data.reply.status]);
+      feedbackBySender.set(sender, replyStatus(data.reply));
       if (data.reply.status !== 'sending') attempts.delete(sender);
       if (data.reply.status !== 'sending' && data.reply.status !== 'failed') drafts.delete(sender);
     } catch {
@@ -356,6 +396,31 @@ function mountInbox(inbox: HTMLElement) {
 
   inboxActions.hidden = false;
   refresh.addEventListener('click', () => void loadMessages());
+  checkConnection.addEventListener('click', async () => {
+    checkConnection.disabled = true;
+    connectionStatus.textContent = 'Verificando el acceso a la línea…';
+    try {
+      const response = await fetch(inboxUrl + '?check=connection', { cache: 'no-store' });
+      if (response.status === 401 || response.status === 403) {
+        connectionStatus.textContent = errors.unauthorized;
+        void loadMessages();
+        return;
+      }
+      const data: { connected?: boolean; meta?: MetaDiagnostic | null; error?: string } = await response.json();
+      if (data.error === 'replies_disabled') {
+        connectionStatus.textContent = errors.replies_disabled;
+        return;
+      }
+      const details = metaDetails(data.meta);
+      connectionStatus.textContent = response.ok && data.connected === true
+        ? 'Acceso a la línea confirmado. La prueba solo verifica permisos de lectura.'
+        : 'No pudimos verificar el acceso a la línea.' + (details ? ' (' + details + ')' : '');
+    } catch {
+      connectionStatus.textContent = 'No pudimos verificar el acceso a la línea.';
+    } finally {
+      checkConnection.disabled = false;
+    }
+  });
   autoRefresh.addEventListener('change', () => {
     syncPolling();
     if (!inbox.hidden && autoRefresh.checked && document.visibilityState === 'visible') void loadMessages();
