@@ -292,6 +292,20 @@ try{
   const homeLibrary = page.locator('.home-library');
   assert.equal(await homeLibrary.locator('img').count(), 1);
   await homeLibrary.getByRole('link', { name: /Una pausa de presencia/ }).waitFor();
+  await page.getByRole('link', { name: 'Empezar el recorrido' }).click();
+  await page.waitForURL('**/#recorrido');
+  await page.getByRole('heading', { name: 'Hacé una pausa.' }).waitFor();
+  const gesture = page.locator('[data-soma-gesture]').filter({ hasText: 'Escuchar' });
+  const recall = page.locator('[data-soma-recall]');
+  assert.equal(await recall.isVisible(), false);
+  await gesture.locator('summary').click();
+  await recall.waitFor();
+  assert.equal(
+    await recall.locator('[data-soma-recall-text]').textContent(),
+    await gesture.locator('[data-soma-gesture-text]').textContent(),
+  );
+  await gesture.locator('summary').click();
+  await recall.waitFor({ state: 'hidden' });
   const homeEvents = page.locator('.home-hero').getByRole('link', { name: 'Ver próximos encuentros' });
   await homeEvents.click();
   await page.waitForURL('**/#proximos-encuentros');

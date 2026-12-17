@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import HomeIntegration from './HomeIntegration.astro';
 import ProgramWaitlist from './ProgramWaitlist.astro';
 import RetreatReel from './RetreatReel.astro';
 import SomaAulaSymbol from './SomaAulaSymbol.astro';
@@ -35,16 +36,12 @@ const resourcePath = (slug: string) => path('/biblioteca/' + slug + '/');
 const home = await loadHomepage();
 const sunrise = mediaUrl(home.heroImage);
 const landscape = mediaUrl(home.nucleoImage);
+const integrationPhoto = { src: mediaUrl(home.onlineImage), alt: home.onlineAlt };
+const encountersPhoto = { src: mediaUrl(home.encountersImage), alt: home.encountersAlt };
 const heroPhoto = sunrise
   ? { src: sunrise, alt: home.heroAlt, position: home.heroPosition || 'center' }
   : { src: mediaUrl(home.encountersImage), alt: home.encountersAlt, position: 'center' };
 const signupEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
-const nucleusStatements = [
-  'Prácticas y herramientas compartidas',
-  'Prácticas interdisciplinarias',
-  'Acompañamiento e integración',
-  'Encuentros y experiencias',
-];
 const door = offerings.find(offer => offer.slug === 'puerta-abierta');
 const [featuredRetreat] = retreatEditions;
 const [featuredReel] = retreatReels;
@@ -91,9 +88,10 @@ const calendar = [
     <div class="home-hero__copy">
       <h1 id="participation-heading">La consciencia<br /> se vive.</h1>
       <p>Retiros presenciales en Huerta Grande, Córdoba, y círculos de integración online.</p>
-      <a class="btn home-hero__action" href={calendar.length > 0 ? '#proximos-encuentros' : '#metodologia'}>
-        {calendar.length > 0 ? 'Ver próximos encuentros' : 'Conocé nuestra propuesta'} <span aria-hidden="true">↓</span>
-      </a>
+      <div class="home-hero__actions">
+        <a class="btn home-hero__action" href="#recorrido">Empezar el recorrido <span aria-hidden="true">↓</span></a>
+        {calendar.length > 0 && <a class="home-hero__dates" href="#proximos-encuentros">Ver próximos encuentros <span aria-hidden="true">↓</span></a>}
+      </div>
     </div>
     <SectionWave tone="ground" />
   </section>
@@ -102,45 +100,24 @@ const calendar = [
     <li>Presencia</li><li>Integración</li><li>Autonomía</li><li>Respeto</li><li>Comunidad</li>
   </ul>
 
-  <section class="program-section" id="metodologia" aria-labelledby="metodologia-title">
-    <div class="container program-preview">
-      <p class="eyebrow">Un camino integrado</p>
-      <h2 id="metodologia-title">Cuatro miradas, un núcleo</h2>
-      <p class="program-preview__intro">Donde las distintas miradas se encuentran hay un espacio para cocrear propuestas que conectan cuerpo, emoción, consciencia y naturaleza sin perder la singularidad de cada disciplina. Compartimos desde el lugar de nuestra propia práctica.</p>
-      <div class="program-preview__composition">
-        <div class="program-preview__shape">
-          <div class="program-preview__window">
-            {landscape && <img class="program-preview__landscape" src={landscape} alt="" loading="lazy" decoding="async" />}
-          </div>
-          <div class="program-preview__emblem">
-            <img src={path('/media/soma-original-emblem.png')} alt="Emblema original de SOMA CONSCIENTE" width="520" height="405" loading="lazy" decoding="async" />
-          </div>
-        </div>
-        <ul class="program-preview__themes" role="list" aria-label="Perspectivas de nuestra metodología">
-          {themes.map(({ slug, name, symbol, profile }) => (
-            <li class={`program-preview__theme--${slug}`}>
-              <a href={path('/equipo/') + '#' + profile}>
-                <span class="program-preview__theme-symbol" aria-hidden="true"><SomaAulaSymbol symbol={symbol} /></span>
-                <span class="program-preview__theme-name">{name}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <ul class="nucleus-points" role="list">
-        {nucleusStatements.map(statement => <li>{statement}</li>)}
-      </ul>
-    </div>
+  <section class="container home-arrival" id="recorrido" aria-labelledby="home-arrival-title">
+    <p class="eyebrow">Un momento para escucharte</p>
+    <h2 id="home-arrival-title">Hacé una pausa.</h2>
+    <p>Si querés, sentí el apoyo de tus pies o del asiento. Quedate un momento ahí. ¿Qué notás?</p>
+    <p>SOMA Consciente es un espacio para encontrarnos, escuchar lo que aparece y llevar algo de lo vivido a la vida cotidiana.</p>
+    <a class="journey-link" href={calendar.length ? '#encontrarnos' : '#integracion-en-soma'}>Seguir el recorrido <span aria-hidden="true">↓</span></a>
   </section>
 
   {calendar.length > 0 && (
-    <section class="home-calendar" aria-labelledby="proximos-encuentros">
-      <SectionWave tone="ground" edge="start" />
+    <section class="home-calendar" id="encontrarnos" aria-labelledby="home-encounter-title">
+      <SectionWave tone="ground" edge="start" shallow />
       <div class="container home-calendar__body">
         <div class="home-calendar__intro">
-          <h2 id="proximos-encuentros">Próximos encuentros</h2>
-          <p>Reunimos las cuatro miradas en el encuentro presencial y las seguimos en los círculos de integración online.</p>
+          <p class="eyebrow">Encuentros presenciales</p>
+          <h2 id="home-encounter-title">Encontrarnos en persona</h2>
+          <p>En Huerta Grande compartimos movimiento, música, rondas de palabra y tiempo en la naturaleza. En cada encuentro hay espacio para escuchar y participar a tu ritmo.</p>
         </div>
+        <h3 class="home-calendar__dates" id="proximos-encuentros">Próximos encuentros</h3>
         <ul class="home-calendar__list" role="list">
           {calendar.map((event) => {
             const { featured, edition } = event;
@@ -149,10 +126,10 @@ const calendar = [
                 {featured && (
                   <img
                     class="home-calendar__photo"
-                    src={path('/media/retreat/caballos-en-el-bosque.webp')}
-                    alt="Una persona sentada frente a varios caballos en el bosque"
-                    width="1280"
-                    height="718"
+                    src={encountersPhoto.src || path('/media/retreat/caballos-en-el-bosque.webp')}
+                    alt={encountersPhoto.src ? encountersPhoto.alt : 'Una persona sentada frente a varios caballos en el bosque'}
+                    width="1200"
+                    height="1023"
                     loading="lazy"
                     decoding="async"
                   />
@@ -184,9 +161,61 @@ const calendar = [
           </section>
         )}
       </div>
-      <SectionWave tone="ground" shallow />
     </section>
   )}
+  <HomeIntegration image={integrationPhoto} followsEncounters={calendar.length > 0} />
+
+  <section class="container home-aulas" id="aulas-en-soma" aria-labelledby="home-aulas-title">
+    <div>
+      <p class="eyebrow">Aulas</p>
+      <h2 id="home-aulas-title">Practicar a tu ritmo</h2>
+      <p>Cada Aula reúne herramientas de una disciplina para seguir explorando en lo cotidiano. Mientras preparamos los programas, podés empezar con una práctica abierta de la Biblioteca.</p>
+    </div>
+    <a class="journey-link" href={path('/aulas/')}>Explorar las Aulas <span aria-hidden="true">↗</span></a>
+  </section>
+
+  <section class="program-section journey-band" id="metodologia" aria-labelledby="metodologia-title">
+    <SectionWave tone="ground" edge="start" />
+    <div class="container program-preview">
+      <p class="eyebrow">El Núcleo</p>
+      <h2 id="metodologia-title">Cuatro miradas, un núcleo</h2>
+      <p class="program-preview__intro">La psicología, la música, el movimiento y el vínculo con los caballos se encuentran en una práctica compartida: escuchar con presencia, respetar el ritmo de cada persona y acompañar lo que se lleva a la vida cotidiana.</p>
+      <div class="program-preview__composition">
+        <div class="program-preview__shape">
+          <div class="program-preview__window">
+            {landscape && <img class="program-preview__landscape" src={landscape} alt="" loading="lazy" decoding="async" />}
+          </div>
+          <div class="program-preview__emblem">
+            <img src={path('/media/soma-original-emblem.png')} alt="Emblema original de SOMA CONSCIENTE" width="520" height="405" loading="lazy" decoding="async" />
+          </div>
+        </div>
+        <ul class="program-preview__themes" role="list" aria-label="Perspectivas de nuestra metodología">
+          {themes.map(({ slug, name, symbol, profile }) => (
+            <li class={`program-preview__theme--${slug}`}>
+              <a href={path('/equipo/') + '#' + profile}>
+                <span class="program-preview__theme-symbol" aria-hidden="true"><SomaAulaSymbol symbol={symbol} /></span>
+                <span class="program-preview__theme-name">{name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="home-next">
+        <p class="home-next__gesture" data-soma-recall hidden>
+          <strong>Tu gesto para hoy</strong>
+          <span data-soma-recall-text></span>
+        </p>
+        <h3>Elegí por dónde seguir</h3>
+        <div class="journey-actions">
+          {calendar.length > 0 && <a class="btn btn--light" href="#proximos-encuentros">Ver próximas fechas <span aria-hidden="true">↑</span></a>}
+          <a href={path('/acompanamiento/')}>Sumarme a un círculo <span aria-hidden="true">↗</span></a>
+          <a href={path('/biblioteca/pausa-de-presencia/')}>Probar una práctica <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+    <SectionWave tone="ground" />
+  </section>
+
   {featuredResource && (
     <section class="container home-library" aria-labelledby="biblioteca-home-title">
       <div class="home-library__header">
@@ -231,6 +260,21 @@ const calendar = [
     kind: 'waitlist', href: path('/programa-online/'), receiptPage: requestState === 'receipt',
   }} />}
 </SiteLayout>
+
+<script>
+  const recall = document.querySelector<HTMLElement>('[data-soma-recall]');
+  const recallText = recall?.querySelector('[data-soma-recall-text]');
+  const choices = Array.from(document.querySelectorAll<HTMLDetailsElement>('[data-soma-gesture]'));
+  function showGesture() {
+    if (!recall || !recallText) return;
+    const selected = choices.find(choice => choice.open);
+    const message = selected?.querySelector('[data-soma-gesture-text]')?.textContent?.trim() ?? '';
+    recallText.textContent = message;
+    recall.hidden = !message;
+  }
+  for (const choice of choices) choice.addEventListener('toggle', showGesture);
+  showGesture();
+</script>
 
 <style>
   .home-hero {
@@ -286,7 +330,26 @@ const calendar = [
     line-height: 1.55;
     text-wrap: balance;
   }
-  .home-hero__action { margin-block-start: 1.4rem; }
+  .home-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .35rem 1.2rem;
+    margin-block-start: 1.4rem;
+  }
+  .home-hero__dates {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-block-size: 44px;
+    padding-inline: .9rem;
+    border-radius: 2rem;
+    background: light-dark(#fbf8f1eb, #24362cee);
+    text-decoration: underline;
+    text-underline-offset: .24em;
+    font-weight: 700;
+  }
   .home-hero > :global(.section-wave) {
     position: absolute;
     inset: auto 0 0;
@@ -311,17 +374,31 @@ const calendar = [
       border-inline-start: 1px solid light-dark(rgba(90, 68, 42, .28), rgba(244, 236, 220, .22));
     }
   }
-  .program-section {
-    padding-block: clamp(2.5rem, 5vw, 4.75rem) clamp(2rem, 4.5vw, 4rem);
-    position: relative;
-    isolation: isolate;
-    overflow: clip;
+  .home-arrival {
+    padding-block: clamp(3rem, 8vw, 7.5rem);
+    text-align: center;
   }
-  .program-preview { text-align: center; }
+  .home-arrival h2, .home-aulas h2 {
+    margin: 0 0 .75rem;
+    font-size: clamp(2.25rem, 4.6vw, 4.15rem);
+  }
+  .home-arrival p:not(.eyebrow) { max-inline-size: 50ch; margin: 0 auto .85rem; text-wrap: pretty; }
+  .home-arrival .journey-link { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; }
+  .home-aulas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: .85rem 3rem;
+    padding-block: clamp(2.75rem, 7.5vw, 6.5rem);
+  }
+  .home-aulas p:not(.eyebrow) { max-inline-size: 58ch; margin-block-end: 0; }
+  .home-aulas .journey-link { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; }
+  .program-preview { padding-block: clamp(1.75rem, 4.5vw, 4rem); text-align: center; }
   .program-preview .eyebrow { margin-bottom: .45rem; }
   .program-preview h2 {
     margin: 0 auto .85rem;
-    color: var(--pine-dark);
+    color: inherit;
     font-size: clamp(2.2rem, 4.6vw, 4.2rem);
     text-wrap: balance;
   }
@@ -336,7 +413,7 @@ const calendar = [
     max-inline-size: 51rem;
     block-size: clamp(22rem, 55vw, 28.5rem);
     margin: clamp(.65rem, 2vw, 1.4rem) auto 1.2rem;
-    background: radial-gradient(ellipse at 47% 53%, light-dark(#e7e9da, #465341) 0%, transparent 63%);
+    background: radial-gradient(ellipse at 47% 53%, #a0af8338 0%, transparent 63%);
   }
   .program-preview__shape {
     --nucleus-shape: 57% 42% 50% 46% / 54% 38% 62% 45%;
@@ -415,7 +492,7 @@ const calendar = [
     inset: var(--theme-y) auto auto var(--theme-x);
     inline-size: 24%;
     max-inline-size: 9.15rem;
-    color: var(--pine-dark);
+    color: inherit;
     font-size: clamp(.78rem, 1.45vw, .94rem);
     font-weight: 700;
     line-height: 1.27;
@@ -433,7 +510,7 @@ const calendar = [
     border-radius: .5rem;
   }
   .program-preview__theme-name { text-decoration: underline; text-underline-offset: .19em; }
-  .program-preview__themes a:hover .program-preview__theme-name { color: var(--journey-clay); }
+  .program-preview__themes a:hover .program-preview__theme-name { color: #f7d6a8; }
   .program-preview__theme--nicole { --theme-x: 20%; --theme-y: 10%; --theme-tint: #e5eadc; }
   .program-preview__theme--jasper { --theme-x: 88%; --theme-y: 25%; --theme-tint: #f1dfd3; }
   .program-preview__theme--yanina { --theme-x: 79%; --theme-y: 87%; --theme-tint: #efe3d7; }
@@ -448,36 +525,24 @@ const calendar = [
     background: var(--theme-tint);
   }
   .program-preview__themes li :global(img) { display: block; inline-size: 79%; block-size: auto; }
-  .nucleus-points {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem clamp(.8rem, 2vw, 1.6rem);
-    max-inline-size: 62rem;
-    margin: clamp(1.2rem, 3vw, 2rem) auto 0;
-    padding: 0;
-    list-style: none;
-    text-align: start;
+  .program-preview .eyebrow { color: #e4c48a; }
+  .home-next { margin: 0 auto; max-inline-size: 48rem; }
+  .home-next h3 { color: inherit; font-size: clamp(1.6rem, 3vw, 2.25rem); }
+  .home-next .journey-actions { justify-content: center; }
+  .home-next a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    min-block-size: 44px;
+    text-decoration: underline;
+    text-underline-offset: .23em;
   }
-  .nucleus-points li {
-    display: flex;
-    align-items: baseline;
-    gap: .5rem;
-    min-inline-size: 0;
-    color: var(--pine-dark);
-    font-weight: 700;
-    line-height: 1.35;
-    text-wrap: pretty;
-  }
-  .nucleus-points li::before {
-    content: '';
-    flex: 0 0 .35rem;
-    block-size: .35rem;
-    border-radius: 50%;
-    background: var(--journey-clay);
-  }
+  .home-next__gesture strong { display: block; margin-bottom: .25rem; }
+  .home-next__gesture span { display: block; font-style: italic; }
   .home-calendar { background: var(--cream); }
   .home-calendar__body { padding-block: clamp(1.5rem, 3vw, 2.75rem); }
   #proximos-encuentros { scroll-margin-block-start: .5rem; }
+  .home-calendar__dates { margin-block: 1.5rem .65rem; font-size: clamp(1.55rem, 3vw, 2.2rem); }
   .home-calendar__intro { margin-block-end: clamp(1.3rem, 3vw, 2rem); }
   .home-calendar__intro h2, .home-library h2 {
     margin: 0 0 .55rem;
@@ -607,9 +672,6 @@ const calendar = [
   .home-library__list p { margin: .3rem 0 0; color: var(--muted); font-size: .9rem; }
   .home-library__list a > span { color: var(--journey-clay); }
 
-  @media (max-width: 760px) {
-    .nucleus-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
   @media (max-width: 600px) {
     .home-hero h1 { font-size: clamp(2.3rem, 11.6vw, 4.2rem); }
     .home-library__reading--split { grid-template-columns: minmax(0, 1fr); }
@@ -622,7 +684,7 @@ const calendar = [
       max-inline-size: 28rem;
       block-size: auto;
       padding-block: .75rem 0;
-      background: radial-gradient(ellipse at 50% 31%, light-dark(#e7e9da, #465341), transparent 64%);
+      background: radial-gradient(ellipse at 50% 31%, #a0af8338, transparent 64%);
     }
     .program-preview__shape {
       position: relative;
@@ -645,7 +707,7 @@ const calendar = [
       block-size: 100%;
       gap: .5rem;
       padding: .5rem;
-      background: var(--cream);
+      background: #f8f1df13;
       text-align: start;
     }
     .home-calendar__event--featured { grid-template-columns: minmax(0, 1fr); }
@@ -655,8 +717,5 @@ const calendar = [
     .home-hero { --section-wave-height: 2.5rem; padding-block-start: calc(var(--site-header-height) + 1rem); }
     .home-hero h1 { font-size: clamp(2rem, min(11.6vw, 12vh), 4rem); }
     .home-hero p { margin-block-start: .75rem; }
-  }
-  @media (max-width: 420px) {
-    .nucleus-points { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
