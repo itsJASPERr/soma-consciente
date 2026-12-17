@@ -80,6 +80,7 @@ const heroPhoto = {
 
     {retreat && (
       <section class="team-retreat" aria-labelledby="team-retreat-title">
+        <SectionWave tone="ground" edge="start" />
         <div class="team-container team-retreat__layout">
           <div>
             <h2 id="team-retreat-title">Encontrémonos en Huerta Grande.</h2>
@@ -94,14 +95,19 @@ const heroPhoto = {
             </a>
           </div>
         </div>
-        <SectionWave />
+        <SectionWave meetsFooter />
       </section>
     )}
   </div>
 </SiteLayout>
 
 <style>
-  .team-page { overflow: clip; background: light-dark(#f6f1e7, var(--paper)); color: var(--ink); }
+  .team-page {
+    --section-ground: light-dark(#f6f1e7, var(--paper));
+    overflow: clip;
+    background: var(--section-ground);
+    color: var(--ink);
+  }
   .team-container { width: min(1190px, calc(100% - clamp(2rem, 7vw, 6rem))); margin-inline: auto; }
   .team-page :is(h1, h2, h3, p) { margin: 0; }
   .team-page :is(h1, h2) { color: var(--pine-dark); line-height: 1.02; }
@@ -221,7 +227,7 @@ const heroPhoto = {
     align-items: center;
     justify-content: space-between;
     gap: 1.2rem;
-    padding-block: clamp(2.3rem, 5.7vw, 4.25rem) calc(clamp(2.3rem, 5.7vw, 4.25rem) + 3.2rem);
+    padding-block: clamp(1.75rem, 4.5vw, 3.5rem);
   }
   .team-retreat h2 { margin-bottom: .55rem; color: inherit; font-size: clamp(2rem, 4.1vw, 3.4rem); }
   .team-retreat__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem; }

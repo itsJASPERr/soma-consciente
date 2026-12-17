@@ -70,6 +70,7 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
   )}
   {community && (
     <section id={community.slug} class="offering journey-band" aria-labelledby="grupo-title">
+      <SectionWave tone="ground" edge="start" />
       <div class="container journey-row">
         <div>
           <h2 id="grupo-title">Comunidad gratuita de WhatsApp</h2>
@@ -80,7 +81,7 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
           {!offeringUrl(community) && requestsEnabled && community.followUp && <p>{community.followUp}</p>}
         </div>
       </div>
-      <SectionWave />
+      <SectionWave meetsFooter />
     </section>
   )}
   {showDialog && <SignupDialog request={circle ? {

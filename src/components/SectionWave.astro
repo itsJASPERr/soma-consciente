@@ -1,11 +1,15 @@
 ---
 interface Props {
-  /** Color of the next surface. Cream meets the footer and the homepage values strip. */
-  tone?: 'cream' | 'ground' | 'paper';
+  tone?: 'cream' | 'ground';
+  edge?: 'start' | 'end';
+  meetsFooter?: boolean;
 }
 
-const { tone = 'cream' } = Astro.props;
+const { tone = 'cream', edge = 'end', meetsFooter = false } = Astro.props;
 ---
-<div class:list={['section-wave', tone !== 'cream' && `section-wave--${tone}`]} aria-hidden="true">
-  <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
+<div class:list={['section-wave', `section-wave--${tone}`, { 'section-wave--start': edge === 'start', 'section-wave--footer': meetsFooter }]} aria-hidden="true">
+  <svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false">
+    <path class="section-wave__wash" d="M0 56C214 96 350 12 590 19S976 84 1190 53c104-15 181-16 250-4v51H0Z" />
+    <path d="M0 71c226 35 354-39 590-32s386 62 600 33c104-14 181-16 250-4v32H0Z" />
+  </svg>
 </div>

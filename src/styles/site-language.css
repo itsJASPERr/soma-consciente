@@ -1,32 +1,20 @@
-/* Shared seams from the retreat landing. The retreat page keeps its own waves. */
 .section-wave {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 64px;
-  pointer-events: none;
+  block-size: var(--section-wave-height, clamp(2.5rem, 6vw, 5.25rem));
   color: var(--cream);
+  pointer-events: none;
 }
+
 .section-wave svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
   fill: currentColor;
 }
-.section-wave--ground { color: var(--journey-ground, light-dark(#f6efe3, var(--paper))); }
-.section-wave--paper { color: var(--paper); }
-.home-hero,
-.journey-band,
-.page-hero { position: relative; }
-.home-hero { --home-wave: 4rem; }
-.home-hero > .section-wave { height: var(--home-wave); }
+
+.section-wave__wash { opacity: .28; }
+.section-wave--ground { color: var(--section-ground, var(--journey-ground)); }
+.section-wave--start svg { transform: rotate(180deg); }
+.section-wave--start { margin-block-start: -1px; }
+.section-wave:not(.section-wave--start) { margin-block-end: -1px; }
 .journey-page { --journey-ground: light-dark(#f6efe3, var(--paper)); }
-.journey-band:has(> .section-wave) { padding-bottom: 4.5rem; }
-.page-hero:has(> .section-wave) { padding-bottom: 6.75rem; }
-/* The wave is the seam. A hairline on that same edge cuts across the curve. */
-main:has(section:last-of-type > .section-wave) + .site-footer { border-top: 0; }
-@media (max-height: 520px) {
-  .home-hero { --home-wave: 2.4rem; }
-}
+.journey-page:has(main .section-wave--footer) .site-footer { border-block-start: 0; }

@@ -288,9 +288,10 @@ try{
   const homeLibrary = page.locator('.home-library');
   assert.equal(await homeLibrary.locator('img').count(), 1);
   await homeLibrary.getByRole('link', { name: /Una pausa de presencia/ }).waitFor();
-  await page.getByRole('link', { name: 'Bajar a nuestros valores' }).click();
-  await page.waitForURL('**/#nuestros-valores');
-  assert.equal(await page.locator('.home-hero a[href="#proximos-encuentros"]').count(), 0);
+  const homeEvents = page.locator('.home-hero').getByRole('link', { name: 'Ver próximos encuentros' });
+  await homeEvents.click();
+  await page.waitForURL('**/#proximos-encuentros');
+  await page.getByRole('heading', { name: 'Próximos encuentros' }).waitFor();
   const hasUmami = (await page.locator('script[data-website-id]').count()) === 1;
   const januaryEdition = 'retiro-enero-2027';
   const februaryEdition = 'retiro-febrero-2027';

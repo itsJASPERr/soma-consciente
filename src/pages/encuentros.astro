@@ -136,6 +136,7 @@ const circlePhoto = getOnlineCirclePhoto(home);
     </section>
   )}
   <section class="journey-band">
+    <SectionWave tone="ground" edge="start" />
     <div class:list={['container', 'journey-hero', 'continuity', { 'journey-hero--photo': circlePhoto.src }]}>
       <EditorialPhoto image={circlePhoto} class="journey-photo--circle" />
       <div>
@@ -144,7 +145,7 @@ const circlePhoto = getOnlineCirclePhoto(home);
         <a class="btn btn--light" href={path('/acompanamiento/#circulos')}>Conocer los círculos <span aria-hidden="true">↗</span></a>
       </div>
     </div>
-    <SectionWave />
+    <SectionWave meetsFooter />
   </section>
   {showDialog && <SignupDialog />}
 </SiteLayout>

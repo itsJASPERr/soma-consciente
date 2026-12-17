@@ -89,11 +89,11 @@ const calendar = [
     <div class="home-hero__copy">
       <h1 id="participation-heading">La consciencia<br /> se vive.</h1>
       <p>Somos cuatro miradas unidas por un propósito: vivir cada día con más presencia, disfrute y conexión.</p>
+      <a class="btn home-hero__action" href={calendar.length > 0 ? '#proximos-encuentros' : '#metodologia'}>
+        {calendar.length > 0 ? 'Ver próximos encuentros' : 'Conocé nuestra propuesta'} <span aria-hidden="true">↓</span>
+      </a>
     </div>
-    <a class="home-hero__down" href="#nuestros-valores" aria-label="Bajar a nuestros valores">
-      <span aria-hidden="true">↓</span>
-    </a>
-    <SectionWave />
+    <SectionWave tone="ground" />
   </section>
 
   <ul class="home-values" id="nuestros-valores" aria-label="Nuestros valores" role="list">
@@ -121,72 +121,65 @@ const calendar = [
           ))}
         </ul>
       </div>
-      <ol class="nucleus-points">
-        {nucleusStatements.map((statement, index) => (
-          <li><span>{String(index + 1).padStart(2, '0')}</span>{statement}</li>
-        ))}
-      </ol>
+      <ul class="nucleus-points" role="list">
+        {nucleusStatements.map(statement => <li>{statement}</li>)}
+      </ul>
       <ProgramWaitlist signupEnabled={signupEnabled} />
     </div>
   </section>
 
   {calendar.length > 0 && (
-    <section class="container home-calendar" aria-labelledby="proximos-encuentros">
-      <div class="home-calendar__intro">
-        <h2 id="proximos-encuentros">Próximos encuentros</h2>
-        <p class="home-calendar__lead">Encuentros presenciales. Integración online.</p>
-        <p>Reunimos las cuatro miradas en el encuentro presencial y las seguimos en los círculos de integración online.</p>
-      </div>
-      <ul class="home-calendar__list" role="list">
-        {calendar.map((event) => {
-          const { featured, edition } = event;
-          return (
-            <li class:list={['home-calendar__event', { 'home-calendar__event--featured': featured }]}>
-              {featured && (
-                <img
-                  class="home-calendar__photo"
-                  src={path('/media/retreat/caballos-en-el-bosque.webp')}
-                  alt="Una persona sentada frente a varios caballos en el bosque"
-                  width="1280"
-                  height="718"
-                  loading="lazy"
-                  decoding="async"
-                />
-              )}
-              <div class="home-calendar__content">
-                <div>
-                  {event.when && <p class="home-calendar__date">{event.when}</p>}
-                  <h3><a href={event.href} {...(edition ? retreatCta('details', 'home_calendar_title', edition) : {})}>{event.title}</a></h3>
-                  {event.venue && <p class="home-calendar__venue">{event.venue}</p>}
-                </div>
-                <a class={featured ? 'btn' : 'journey-link'} href={event.href} {...(edition ? retreatCta('details', 'home_calendar_link', edition) : {})}>{edition ? 'Ver el encuentro' : 'Ver el evento'} <span aria-hidden="true">↗</span></a>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {featuredRetreat && (
-        <section class="home-impressions" aria-labelledby="home-impressions-title">
-          <div class="home-impressions__copy">
-            <h3 id="home-impressions-title">Así se vive un encuentro SOMA</h3>
-            <p>Un vistazo al movimiento, las rondas y el tiempo al aire libre en Huerta Grande.</p>
-            <a
-              class="journey-link"
-              href={path(featuredRetreat.href) + '#impresiones'}
-              {...retreatCta('details', 'home_impressions', featuredRetreat.pageSlug)}
-            >Ver más momentos <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="home-impressions__media"><RetreatReel reel={featuredReel} /></div>
-        </section>
-      )}
-      <div class="home-base">
-        <img src={path('/media/photography/casa-sabia.jpg')} alt="Casa de piedra con pileta y jardín en Casa Sabia, Huerta Grande" width="1570" height="1001" loading="lazy" decoding="async" />
-        <div class="home-base__content">
-          <p class="eyebrow">Nuestra base</p>
-          <h3>Casa Sabia</h3>
-          <p><strong>Huerta Grande, Córdoba.</strong> Desde aquí salen los encuentros presenciales.</p>
+    <section class="home-calendar" aria-labelledby="proximos-encuentros">
+      <SectionWave tone="ground" edge="start" />
+      <div class="container home-calendar__body">
+        <div class="home-calendar__intro">
+          <h2 id="proximos-encuentros">Próximos encuentros</h2>
+          <p>Reunimos las cuatro miradas en el encuentro presencial y las seguimos en los círculos de integración online.</p>
         </div>
+        <ul class="home-calendar__list" role="list">
+          {calendar.map((event) => {
+            const { featured, edition } = event;
+            return (
+              <li class:list={['home-calendar__event', { 'home-calendar__event--featured': featured }]}>
+                {featured && (
+                  <img
+                    class="home-calendar__photo"
+                    src={path('/media/retreat/caballos-en-el-bosque.webp')}
+                    alt="Una persona sentada frente a varios caballos en el bosque"
+                    width="1280"
+                    height="718"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <div class="home-calendar__content">
+                  <div>
+                    {event.when && <p class="home-calendar__date">{event.when}</p>}
+                    <h3><a href={event.href} {...(edition ? retreatCta('details', 'home_calendar_title', edition) : {})}>{event.title}</a></h3>
+                    {event.venue && <p class="home-calendar__venue">{event.venue}</p>}
+                  </div>
+                  <a class={featured ? 'btn' : 'journey-link'} href={event.href} {...(edition ? retreatCta('details', 'home_calendar_link', edition) : {})}>{edition ? 'Ver el encuentro' : 'Ver el evento'} <span aria-hidden="true">↗</span></a>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {featuredRetreat && (
+          <section class="home-impressions" aria-labelledby="home-impressions-title">
+            <div class="home-impressions__copy">
+              <h3 id="home-impressions-title">Así se vive un encuentro SOMA</h3>
+              <p>Un vistazo al movimiento, las rondas y el tiempo al aire libre en Casa Sabia, Huerta Grande.</p>
+              <a
+                class="journey-link"
+                href={path(featuredRetreat.href) + '#impresiones'}
+                {...retreatCta('details', 'home_impressions', featuredRetreat.pageSlug)}
+              >Ver más momentos <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="home-impressions__media"><RetreatReel reel={featuredReel} /></div>
+          </section>
+        )}
       </div>
+      <SectionWave tone="ground" />
     </section>
   )}
   {featuredResource && (
@@ -233,13 +226,13 @@ const calendar = [
 
 <style>
   .home-hero {
+    --section-wave-height: clamp(3rem, 8vw, 7rem);
     position: relative;
     isolation: isolate;
     display: grid;
     place-items: center;
-    min-block-size: 100vh;
-    min-block-size: 100dvh;
-    padding: clamp(5.25rem, 12vh, 7rem) 1.25rem clamp(5rem, 10vh, 7rem);
+    min-block-size: min(49rem, 89svh);
+    padding: clamp(6rem, 13svh, 9rem) 1.25rem calc(var(--section-wave-height) + 2rem);
     overflow: hidden;
     text-align: center;
     color: light-dark(#223d33, #fff1db);
@@ -255,15 +248,10 @@ const calendar = [
   }
   @media (prefers-reduced-motion: no-preference) {
     .home-hero__photo { animation: home-photo-drift 5s ease-out both; }
-    .home-hero__down span { animation: home-scroll-nudge 2.8s ease-in-out; }
   }
   @keyframes home-photo-drift {
     from { transform: translate(-1.25%, 1%) scale(1.05); }
     to { transform: translate(1%, -1%) scale(1.1); }
-  }
-  @keyframes home-scroll-nudge {
-    0%, 58%, 100% { transform: translateY(0); }
-    75% { transform: translateY(5px); }
   }
   .home-hero::after {
     content: '';
@@ -289,22 +277,11 @@ const calendar = [
     line-height: 1.55;
     text-wrap: balance;
   }
-  .home-hero__down {
+  .home-hero__action { margin-block-start: 1.4rem; }
+  .home-hero > :global(.section-wave) {
     position: absolute;
-    z-index: 3;
-    inset: auto auto calc(var(--home-wave, 4rem) + .6rem) 50%;
-    display: grid;
-    place-items: center;
-    inline-size: 44px;
-    block-size: 44px;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    background: light-dark(#f7f1e8b3, #18261cbf);
-    font-size: 1.25rem;
-    line-height: 1;
-    transform: translateX(-50%);
+    inset: auto 0 0;
   }
-  .home-hero__down:hover { background: light-dark(#f7f1e8, #172820); }
   .home-values {
     display: flex;
     justify-content: center;
@@ -313,7 +290,6 @@ const calendar = [
     margin: 0;
     padding: 1.1rem 6%;
     list-style: none;
-    background: var(--cream);
     color: var(--pine-dark);
     font-size: .71rem;
     font-weight: 600;
@@ -327,7 +303,7 @@ const calendar = [
     }
   }
   .program-section {
-    padding-block-start: clamp(3.5rem, 8vw, 6.5rem);
+    padding-block: clamp(2.5rem, 5vw, 4.75rem) clamp(2rem, 4.5vw, 4rem);
     position: relative;
     isolation: isolate;
     overflow: clip;
@@ -479,21 +455,25 @@ const calendar = [
     text-align: start;
   }
   .nucleus-points li {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
     min-inline-size: 0;
     color: var(--pine-dark);
     font-weight: 700;
     line-height: 1.35;
     text-wrap: pretty;
   }
-  .nucleus-points span {
-    display: block;
-    margin-bottom: .25rem;
-    color: var(--journey-clay, var(--terra));
-    font-family: var(--font-display);
-    font-size: 1.35rem;
-    font-weight: 400;
+  .nucleus-points li::before {
+    content: '';
+    flex: 0 0 .35rem;
+    block-size: .35rem;
+    border-radius: 50%;
+    background: var(--journey-clay);
   }
-  .home-calendar { padding-block-start: clamp(4rem, 9.5vw, 7rem); }
+  .home-calendar { background: var(--cream); }
+  .home-calendar__body { padding-block: clamp(1.5rem, 3vw, 2.75rem); }
+  #proximos-encuentros { scroll-margin-block-start: 6rem; }
   .home-calendar__intro { margin-block-end: clamp(1.3rem, 3vw, 2rem); }
   .home-calendar__intro h2, .home-library h2 {
     margin: 0 0 .55rem;
@@ -502,11 +482,6 @@ const calendar = [
     text-wrap: balance;
   }
   .home-calendar__intro p { max-inline-size: 58ch; margin: 0; }
-  .home-calendar__intro .home-calendar__lead {
-    margin-block-end: .5rem;
-    color: var(--pine-dark);
-    font: 400 clamp(1.27rem, 2.45vw, 1.8rem)/1.22 var(--font-display);
-  }
   .home-calendar__list {
     display: grid;
     gap: .8rem;
@@ -534,7 +509,7 @@ const calendar = [
     aspect-ratio: 1.85;
     object-fit: cover;
     object-position: 54% 45%;
-    border-radius: 1.05rem;
+    border-radius: 44% 54% 40% 39% / 45% 54% 39% 47%;
     box-shadow: 0 0 0 1px light-dark(rgba(141, 106, 69, .55), rgba(228, 196, 138, .45));
   }
   .home-calendar__content {
@@ -569,10 +544,12 @@ const calendar = [
 
   .home-impressions {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, .6fr);
     align-items: center;
     gap: clamp(1.35rem, 5vw, 4rem);
-    padding-block: clamp(2.15rem, 5vw, 4rem);
+    padding-block: clamp(1.75rem, 4vw, 3.6rem) 0;
+    margin-block-start: 1rem;
+    border-block-start: 1px solid var(--journey-rule);
   }
   .home-impressions h3 {
     max-inline-size: 17ch;
@@ -588,51 +565,7 @@ const calendar = [
     .home-impressions__media { inline-size: min(100%, 13.5rem); justify-self: center; }
   }
 
-  .home-base {
-    display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
-    overflow: hidden;
-    margin-top: clamp(1.6rem, 4vw, 2.8rem);
-    border-radius: 1.15rem;
-    background: var(--pine-band);
-    color: var(--on-pine);
-  }
-  .home-base img {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    aspect-ratio: 1.57;
-    object-fit: cover;
-  }
-  .home-base__content {
-    position: relative;
-    isolation: isolate;
-    overflow: clip;
-    display: grid;
-    align-content: center;
-    gap: .45rem;
-    padding: clamp(1.25rem, 4.3vw, 3.6rem);
-  }
-  .home-base__content::after {
-    content: '';
-    position: absolute;
-    inset: 48% -28% -54% 57%;
-    z-index: -1;
-    border: 1px solid #9e885a;
-    border-radius: 50%;
-    opacity: .68;
-    transform: rotate(-27deg);
-  }
-  .home-base__content .eyebrow { margin: 0; color: #e4c38b; }
-  .home-base h3 {
-    margin: 0;
-    color: inherit;
-    font-size: clamp(2rem, 4vw, 3.6rem);
-  }
-  .home-base p:not(.eyebrow) { margin: 0; max-inline-size: 32ch; }
-  .home-base strong { display: block; margin-block-end: .25rem; }
-
-  .home-library { padding-block: clamp(4.25rem, 10vw, 7rem) var(--journey-spacing); }
+  .home-library { padding-block: clamp(2.75rem, 6vw, 5rem) var(--journey-spacing); }
   .home-library__header {
     display: flex;
     justify-content: space-between;
@@ -674,7 +607,7 @@ const calendar = [
     .nucleus-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 600px) {
-    .home-hero { padding-block: 5.1rem 4.65rem; }
+    .home-hero { min-block-size: 76svh; }
     .home-hero h1 { font-size: clamp(2.3rem, 11.6vw, 4.2rem); }
     .home-library__reading--split { grid-template-columns: minmax(0, 1fr); }
     .program-preview > :is(.eyebrow, h2, .program-preview__intro) {
@@ -689,13 +622,11 @@ const calendar = [
     .program-preview__theme--jasper { --theme-x: 84%; --theme-y: 15%; }
     .program-preview__theme--yanina { --theme-x: 77%; --theme-y: 87%; }
     .program-preview__theme--nico { --theme-x: 19%; --theme-y: 83%; }
-    .home-calendar__event--featured,
-    .home-base { grid-template-columns: minmax(0, 1fr); }
+    .home-calendar__event--featured { grid-template-columns: minmax(0, 1fr); }
     .home-calendar__photo { min-block-size: 0; block-size: auto; }
-    .home-base img { block-size: auto; }
   }
   @media (max-height: 520px) {
-    .home-hero { padding-block: 5.1rem 4.25rem; }
+    .home-hero { --section-wave-height: 2.5rem; padding-block-start: 5.5rem; }
     .home-hero h1 { font-size: clamp(2rem, min(11.6vw, 12vh), 4rem); }
     .home-hero p { margin-block-start: .75rem; }
   }
