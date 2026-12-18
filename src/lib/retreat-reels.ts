@@ -2,6 +2,14 @@ export type RetreatReel = {
   id: string;
   title: string;
   caption: string;
+  hasCaptions?: boolean;
+};
+
+export const januaryRetreatReel: RetreatReel = {
+  id: 'retiro-soma-enero-2027',
+  title: 'Video del retiro SOMA de enero',
+  caption: 'Un recorrido por Casa Sabia y su entorno con una invitación al retiro de enero.',
+  hasCaptions: true,
 };
 
 export const bodyInMotionReel: RetreatReel = {

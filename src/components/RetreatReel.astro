@@ -13,6 +13,8 @@ const { reel, autoplay = false, round = false } = Astro.props;
 const english = urlLocale(Astro.url.pathname) === 'en';
 const media = path('/media/retreat/reels/' + reel.id);
 const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
+const captionFile = reel.hasCaptions ? media + (english ? '-en.vtt' : '.vtt')
+  : !autoplay ? path(english ? '/media/retreat/reels/music-en.vtt' : '/media/retreat/reels/musica.vtt') : undefined;
 ---
 <figure class:list={['retreat-reel', { 'retreat-reel--round': round }]}>
   <div class:list={['retreat-reel__player', { 'journey-photo journey-photo--encounters': round }]}>
@@ -29,11 +31,13 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       loop={autoplay}
     >
       <source src={file} type="video/mp4" />
-      {!autoplay && (english
-        ? <track kind="captions" src={path('/media/retreat/reels/music-en.vtt')} srclang="en" label="English" />
-        : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />)}
+      {captionFile && <track kind="captions" src={captionFile} srclang={english ? 'en' : 'es'}
+        label={english ? 'English' : 'Español'} default={reel.hasCaptions} />}
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
+    {autoplay && reel.hasCaptions && (
+      <div class="retreat-reel__captions" aria-hidden="true" hidden><span></span></div>
+    )}
     {autoplay || round ? (
       <div class="retreat-reel__controls" data-autoplay={autoplay ? 'true' : undefined} hidden={round}>
         <button
@@ -89,6 +93,21 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
 <script>
   const videos = document.querySelectorAll<HTMLVideoElement>('.retreat-reel video');
   for (const video of videos) {
+    const captionOverlay = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__captions');
+    const captionText = captionOverlay?.querySelector('span');
+    const captionTrack = video.textTracks[0];
+    if (captionOverlay && captionText && captionTrack) {
+      // Position cues above the hero scrim while keeping the original caption track.
+      captionTrack.addEventListener('cuechange', () => {
+        const captions = Array.from(captionTrack.activeCues ?? [])
+          .filter(cue => cue instanceof VTTCue)
+          .map(cue => cue.text)
+          .join('\n');
+        captionText.textContent = captions;
+        captionOverlay.hidden = !captions;
+      });
+      captionTrack.mode = 'hidden';
+    }
     video.addEventListener('play', () => {
       for (const other of videos) {
         if (other !== video && !other.paused) {
@@ -324,7 +343,24 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     gap: .4rem;
     pointer-events: auto;
   }
-  .retreat-reel__controls[hidden], .retreat-reel__fullscreen[hidden] { display: none; }
+  .retreat-reel__controls[hidden], .retreat-reel__fullscreen[hidden], .retreat-reel__captions[hidden] { display: none; }
+  .retreat-reel__captions {
+    position: absolute;
+    z-index: 4;
+    inset: auto 1rem 1rem;
+    display: grid;
+    justify-items: center;
+    color: #fff8ef;
+    font: 600 clamp(.87rem, 1.4vw, 1.14rem)/1.35 var(--font-body, sans-serif);
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+  }
+  .retreat-reel__captions span {
+    padding: .32rem .6rem;
+    border-radius: .35rem;
+    background: #111e17ed;
+  }
   .retreat-reel--round .retreat-reel__controls {
     inset: auto auto 12% 50%;
     align-items: center;

@@ -236,10 +236,10 @@ try{
         assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < dockBounds.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
         await control.click({ trial: true });
       }
-      const retreatFilm = await page.locator('.retreat-hero video source').getAttribute('src');
+      assert.match(await page.locator('.retreat-hero video source').getAttribute('src'), /retiro-soma-enero-2027\.mp4$/);
       await page.goto(HOST + '/' + locale + '/');
       const heroFilm = page.locator('.home-hero video');
-      assert.equal(await heroFilm.locator('source').getAttribute('src'), retreatFilm);
+      assert.match(await heroFilm.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
       assert.equal(await heroFilm.evaluate(video => video.muted && video.loop), true);
       const homeDock = await dock.boundingBox();
       for (const selector of ['.home-hero__action', '.home-hero__dates', '.home-hero .retreat-reel__pause', '.home-hero .retreat-reel__volume button']) {
@@ -465,7 +465,7 @@ try{
   const film = retreatHero.locator('video');
   assert.notEqual(await film.getAttribute('loop'), null);
   assert.notEqual(await film.getAttribute('playsinline'), null);
-  assert.match(await film.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
+  assert.match(await film.locator('source').getAttribute('src'), /retiro-soma-enero-2027\.mp4$/);
   await film.evaluate(video => {
     if (!video.muted) throw new Error('The retreat film should start muted.');
   });
@@ -674,6 +674,7 @@ try{
   if (hasRetreatRequests) assert.equal(februaryRegistrationUrl, februaryRequest);
   await februaryDetails.click();
   await page.waitForURL('**' + februaryPath);
+  assert.match(await page.locator('.retreat-hero video source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
   assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
   assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
   const februaryJoin = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
