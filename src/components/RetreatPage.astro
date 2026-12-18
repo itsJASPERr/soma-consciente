@@ -12,6 +12,8 @@ import { retreatPlansFor, retreatPrice, retreatRebatesFor, retreatUsdStart } fro
 import { urlLocale } from '../lib/locale';
 import { retreatCoverPath, englishRetreatDates } from '../lib/social-covers.mjs';
 import { retreatReels } from '../lib/retreat-reels';
+import { retreatCircles } from '../lib/retreat-circles';
+import { teamMembers } from '../lib/team';
 
 interface Props {
   encounter: typeof retreatEditions[number];
@@ -92,11 +94,19 @@ const circleDateFormat = new Intl.DateTimeFormat(english ? 'en-US' : 'es-AR', {
   timeZone: 'UTC',
 });
 const retreatEnd = new Date(encounter.endDate + 'T00:00:00Z');
-const circleDates = Array.from({ length: 4 }, (_, index) => {
+const circleSessions = retreatCircles.map((circle, index) => {
+  const facilitator = teamMembers.find(member => member.id === circle.facilitatorId);
+  if (!facilitator) throw new Error('Missing retreat circle facilitator: ' + circle.facilitatorId);
+
   const occurrence = new Date(retreatEnd);
   occurrence.setUTCDate(retreatEnd.getUTCDate() + 14 * (index + 1));
-  const label = circleDateFormat.format(occurrence);
-  return { iso: occurrence.toISOString().slice(0, 10), label: label.charAt(0).toUpperCase() + label.slice(1) };
+  return {
+    element: circle.element,
+    copy: english ? circle.en : circle.es,
+    facilitator,
+    date: eventMarker(occurrence.toISOString().slice(0, 10)),
+    dateLabel: circleDateFormat.format(occurrence),
+  };
 });
 const daysFormatter = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
 const [firstDay, secondDay] = [encounter.startDate, encounter.endDate].map(value => {
@@ -274,7 +284,7 @@ const registrationSteps = [
                 <span class="phase__badge">{english ? 'Phase 2' : 'Fase 2'}</span>
                 <h3 class="phase__title">{english ? 'The Integration' : 'La integración'}</h3>
               </div>
-              <p class="phase__meta">{english ? '4 online gatherings' : '4 encuentros online'}</p>
+              <p class="phase__meta">{english ? '4 online gatherings included' : '4 encuentros online incluidos'}</p>
             </div>
             <div class="phase__rail" aria-hidden="true">
               <span class="phase__icon">
@@ -282,13 +292,29 @@ const registrationSteps = [
               </span>
             </div>
             <div class="phase__content">
-              <p><strong>4</strong> encuentros grupales de integración online</p>
-              <p>Están incluidos en el retiro. Nos volvemos a encontrar para compartir lo vivido y llevarlo a lo cotidiano.</p>
-              <ol class="circle-dates" role="list">
-                {circleDates.map((session, index) => (
-                  <li>
-                    <span class="circle-dates__number" aria-hidden="true">{index + 1}</span>
-                    <time datetime={session.iso}>{session.label}</time>
+              <ol class="timeline-cards" role="list" aria-label={english ? 'Integration circles' : 'Círculos de integración'}>
+                {circleSessions.map(({ element, copy, facilitator, date, dateLabel }) => (
+                  <li class="timeline-event">
+                    <time class="timeline-event__date" datetime={date.iso} aria-label={dateLabel}>
+                      <span>{date.weekday}</span>
+                      <strong>{date.day}</strong>
+                      <span>{date.month}</span>
+                    </time>
+                    <article class="timeline-card timeline-card--circle" data-element={element} aria-labelledby={'circle-title-' + element}>
+                      <img class="timeline-card__photo" src={path('/media/retreat/elementos/' + element + '.webp')} alt="" loading="lazy" decoding="async" />
+                      <div class="timeline-card__body">
+                        <p class="timeline-card__day">{copy.name}</p>
+                        <h4 class="timeline-card__name" id={'circle-title-' + element}>{copy.title}</h4>
+                        <p>{copy.description}</p>
+                      </div>
+                      <details class="timeline-card__details">
+                        <summary>{english ? 'Explore the session' : 'Ver el encuentro'}</summary>
+                        <div class="timeline-card__practice">
+                          <p><strong>{facilitator.name}</strong> · <span>{facilitator.practice}</span></p>
+                          <p>{copy.practice}</p>
+                        </div>
+                      </details>
+                    </article>
                   </li>
                 ))}
               </ol>
@@ -670,25 +696,6 @@ const registrationSteps = [
     color: #f6f0e4;
     padding: 4.6rem 0 7.2rem;
   }
-  .retreat .circle-dates {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
-    gap: .55rem;
-    padding: 0;
-    margin-block: .6rem .85rem;
-    list-style: none;
-  }
-  .circle-dates li {
-    display: flex;
-    align-items: baseline;
-    gap: .55rem;
-    padding: .62rem .7rem;
-    background: #f5ebd710;
-    border-radius: .55rem;
-    font-size: .88rem;
-    line-height: 1.4;
-  }
-  .circle-dates__number { color: var(--retreat-gold); font-weight: 700; }
   .retreat-timeline-action { margin-block-start: clamp(1.8rem, 4vw, 3rem); text-align: center; }
   .retreat-journey .retreat-section-head { margin-bottom: 2.2rem; text-align: center; }
   .retreat-journey .retreat-label { color: #e7d7b8; }
@@ -748,7 +755,7 @@ const registrationSteps = [
   }
   .phase__icon svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .phase__icon--closing svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
-  .timeline-cards, .online-cards { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+  .timeline-cards { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
   .timeline-event {
     display: grid;
     grid-template-columns: 2.55rem minmax(0, 1fr);
@@ -786,7 +793,7 @@ const registrationSteps = [
     font-weight: 400;
     line-height: 1;
   }
-  .timeline-card, .online-card {
+  .timeline-card {
     position: relative;
     isolation: isolate;
     display: block;
@@ -796,23 +803,23 @@ const registrationSteps = [
     border-radius: 1.05rem;
     background: #121915;
   }
-  .timeline-card__photo, .online-card__photo {
+  .timeline-card__photo {
     position: absolute;
     inset: 0;
     background-position: center;
     background-size: cover;
   }
-  .timeline-card::after, .online-card::after {
+  .timeline-card::after {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(100deg, rgba(14, 20, 16, .9) 0%, rgba(14, 20, 16, .62) 52%, rgba(14, 20, 16, .16) 100%);
     pointer-events: none;
   }
-  .timeline-card__body, .online-card__body,
+  .timeline-card__body,
   .timeline-card__details { position: relative; z-index: 1; }
-  .timeline-card__body, .online-card__body { padding: .9rem .9rem .35rem; }
-  .timeline-card__day, .online-card__label {
+  .timeline-card__body { padding: .9rem .9rem .35rem; }
+  .timeline-card__day {
     display: flex;
     align-items: center;
     gap: .3rem;
@@ -822,14 +829,14 @@ const registrationSteps = [
     letter-spacing: .12em;
     text-transform: uppercase;
   }
-  .online-card__label svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 1.3; }
-  .timeline-card__name, .online-card h4 {
-    margin-top: .18rem;
+  .timeline-card__name {
+    margin: .18rem 0 0;
     font-family: var(--font-display);
     font-size: 1.12rem;
+    font-weight: 400;
     line-height: 1.15;
   }
-  .timeline-card__body > p:last-child, .online-card__body > p:last-child {
+  .timeline-card__body > p:last-child {
     margin-top: .25rem;
     color: #ebe4d8;
     font-size: .78rem;
@@ -854,9 +861,32 @@ const registrationSteps = [
   .timeline-card .retreat-timeline li:first-child { border-top: 0; }
   .retreat-timeline__when { color: #e4c48a; font-size: .75rem; font-weight: 600; }
   .timeline-card .retreat-timeline p { font-size: .8rem; line-height: 1.35; }
-  .phase__content > p + p,
+  .timeline-card--circle[data-element='tierra'] { --circle-accent: #d4d6a5; }
+  .timeline-card--circle[data-element='agua'] { --circle-accent: #afd6d5; }
+  .timeline-card--circle[data-element='fuego'] { --circle-accent: #edb280; }
+  .timeline-card--circle[data-element='aire'] { --circle-accent: #d8d7ec; }
+  .timeline-card--circle { border-color: color-mix(in srgb, var(--circle-accent) 55%, #17211b); }
+  .timeline-card--circle .timeline-card__day { color: var(--circle-accent); }
+  .timeline-card--circle .timeline-card__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 64% center;
+  }
+  .timeline-card--circle::after {
+    background: linear-gradient(100deg, #0e1410f5 0%, #0e1410c7 46%, #0e14104d 100%);
+  }
+  .timeline-card__practice {
+    border-block-start: 1px solid rgba(232, 206, 154, .3);
+    padding: .65rem .9rem .85rem;
+    background: rgba(14, 20, 16, .78);
+    color: #ebe4d8;
+    font-size: .85rem;
+    line-height: 1.45;
+  }
+  .timeline-card__practice p + p { margin-top: .35rem; }
   .phase__content > a { margin-top: .7rem; }
-  .phase__note { color: #ddd4c6; font-size: .92rem; }
+  .phase__note { margin-top: .7rem; color: #ddd4c6; font-size: .92rem; }
   .phase__content > a { color: #f3e6c8; }
 
   @media (min-width: 880px) {
