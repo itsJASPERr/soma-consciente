@@ -409,9 +409,34 @@ try{
   assert.equal(await retreatHero.locator('.retreat-reel__pause').count(), 1);
   const journey = page.locator('#cronograma');
   assert.equal(await journey.locator('.retreat-day').count(), 2);
-  assert.equal(await journey.locator('time.timeline-event__date').count(), 2);
-  const circleDates = () => journey.locator('.circle-dates time').evaluateAll(dates => dates.map(date => date.dateTime));
+  assert.deepEqual(await journey.locator('.timeline-event:has(.retreat-day) > time').evaluateAll(
+    dates => dates.map(date => date.dateTime)
+  ), ['2027-01-23', '2027-01-24']);
+  const circleDates = () => journey.locator('.timeline-event:has(.timeline-card--circle) > time.timeline-event__date')
+    .evaluateAll(dates => dates.map(date => date.dateTime));
   assert.deepEqual(await circleDates(), ['2027-02-07', '2027-02-21', '2027-03-07', '2027-03-21']);
+  const circleCards = journey.locator('.timeline-card--circle');
+  assert.deepEqual(await circleCards.locator('.timeline-card__day').allTextContents(), ['Tierra', 'Agua', 'Fuego', 'Aire']);
+  for (const [index, [element, facilitator]] of [
+    ['tierra', 'Yanina Noelia Landriel'],
+    ['agua', 'Jasper Meyer'],
+    ['fuego', 'Nico Pacha'],
+    ['aire', 'Nicole Rosignoli Miranda'],
+  ].entries()) {
+    const card = circleCards.nth(index);
+    const image = card.locator('img');
+    assert.equal(await image.getAttribute('src'), '/media/retreat/elementos/' + element + '.webp');
+    await image.scrollIntoViewIfNeeded();
+    assert(await image.evaluate(async photo => {
+      await photo.decode();
+      return photo.naturalWidth > 0;
+    }));
+    const reveal = card.locator('summary');
+    await reveal.press('Enter');
+    assert(await card.getByText(facilitator, { exact: true }).isVisible());
+    await reveal.press('Enter');
+    assert(await card.getByText(facilitator, { exact: true }).isHidden());
+  }
   assert.equal(await journey.getByText('Los horarios se comparten por WhatsApp después de los días presenciales.').count(), 1);
   assert.equal(await page.getByText('Volver a enraizar').count(), 0);
   assert.equal(await page.getByText('Fase 3').count(), 0);
@@ -586,6 +611,7 @@ try{
   if (hasRetreatRequests) assert.equal(februaryRegistrationUrl, februaryRequest);
   await februaryDetails.click();
   await page.waitForURL('**' + februaryPath);
+  assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
   assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
   const februaryJoin = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(februaryJoin, 'whatsapp', 'retreat_registration', februaryEdition);
