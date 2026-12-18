@@ -99,7 +99,7 @@ if (breadcrumbs.length) {
 <html lang={locale ?? 'es'}>
   <head>
     <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
     {analyticsEnabled && (
       <>
         <script is:inline>
@@ -121,7 +121,7 @@ if (breadcrumbs.length) {
         const colorScheme = document.querySelector('meta[name="color-scheme"]');
         const themeColor = document.querySelector('meta[name="theme-color"]');
         let selection;
-        let toggle;
+        let toggles = [];
 
         const readTheme = () => {
           try {
@@ -138,7 +138,7 @@ if (breadcrumbs.length) {
           else delete root.dataset.theme;
           colorScheme.content = selection === 'light' ? 'only light' : (selection ?? 'light dark');
           themeColor.content = dark ? '#242d25' : '#f7f1e8';
-          toggle?.setAttribute('aria-checked', String(dark));
+          for (const toggle of toggles) toggle.setAttribute('aria-checked', String(dark));
         };
 
         selection = readTheme();
@@ -150,19 +150,21 @@ if (breadcrumbs.length) {
           apply();
         });
         document.addEventListener('DOMContentLoaded', () => {
-          toggle = document.querySelector('[data-theme-toggle]');
-          if (!toggle) return;
+          toggles = [...document.querySelectorAll('[data-theme-toggle]')];
           apply();
-          toggle.hidden = false;
-          toggle.addEventListener('click', () => {
+          function changeTheme() {
             selection = currentTheme() === 'dark' ? 'light' : 'dark';
             try { localStorage.setItem(key, selection); } catch {}
-            if (motion.matches || !document.startViewTransition) {
+            if (motion.matches || !document.startViewTransition || document.querySelector('#mobile-site-menu[open]')) {
               apply();
               return;
             }
             document.startViewTransition(apply);
-          });
+          }
+          for (const toggle of toggles) {
+            toggle.hidden = false;
+            toggle.addEventListener('click', changeTheme);
+          }
         }, { once: true });
       })();
     </script>

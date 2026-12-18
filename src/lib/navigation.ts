@@ -1,6 +1,12 @@
 type Link = { href: string; label: string };
 type NavigationGroup = Link & { children: readonly Link[] };
 
+export function navigationCurrent(href: string, currentPath: string) {
+  const page = href.split('#')[0];
+  if (currentPath === page) return 'page';
+  if (page !== '/' && currentPath.startsWith(page)) return 'location';
+}
+
 export function navigation(locale: 'es' | 'en'): NavigationGroup[] {
   const english = locale === 'en';
   return [

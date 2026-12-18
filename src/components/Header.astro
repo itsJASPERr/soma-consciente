@@ -1,9 +1,10 @@
 ---
 import Brand from './Brand.astro';
+import MobileNavigation from './MobileNavigation.astro';
 import { Icon } from 'astro-icon/components';
 import { retreatCta } from '../lib/analytics';
 import { loadAulas } from '../lib/content';
-import { navigation } from '../lib/navigation';
+import { navigation, navigationCurrent } from '../lib/navigation';
 import { path } from '../lib/paths';
 import { unlocalizedPath, urlLocale } from '../lib/locale';
 
@@ -18,10 +19,7 @@ const alternateName = locale === 'en' ? 'Español' : 'English';
 const localePath = ['/404.html', '/mensajes/'].includes(Astro.url.pathname) ? '/' : unlocalizedPath(Astro.url.pathname);
 const groups = navigation(locale);
 const aulasInPreparation = (await loadAulas()).every(aula => aula.launchStatus === 'upcoming');
-const current = (href: string) => {
-  const page = href.split('#')[0];
-  return localePath === page ? 'page' : localePath.startsWith(page) ? 'location' : undefined;
-};
+const current = (href: string) => navigationCurrent(href, localePath);
 ---
 <header class="site-header" data-reveal-header={reveal || undefined}>
   <div class="container header-inner">
@@ -51,37 +49,22 @@ const current = (href: string) => {
     </button>
     <a class="header-language" data-language-switch href={path('/' + alternate + localePath)}
       aria-label={alternateName} lang={alternate} hreflang={alternate}>{alternate.toUpperCase()}</a>
-    <details class="mobile-nav">
-      <summary><span class="menu-label">Menú</span><Icon name="iconoir:menu" size={20} aria-hidden="true"/></summary>
-      <nav aria-label="Navegación móvil">
-        {groups.map(group => group.children.length ? (
-          <div class="mobile-nav-group">
-            <p>{group.label}</p>
-            {group.children.map(link => (
-              <a href={path(link.href)} aria-current={link.href.includes('#') ? undefined : current(link.href)} data-nav-section={link.href.split('#')[1]}>{link.label}{link.href === '/aulas/' && aulasInPreparation && <small>{' '}En preparación</small>}</a>
-            ))}
-          </div>
-        ) : (
-          <a class="mobile-nav-main" href={path(group.href)} aria-current={current(group.href)}
-            {...(group.href === '/encuentros/' ? retreatCta('listing', 'site_header') : {})}>{group.label}</a>
-        ))}
-      </nav>
-    </details>
   </div>
 </header>
+<MobileNavigation {localePath} english={locale === 'en'} {groups} {aulasInPreparation} {alternate} {alternateName} />
 <script is:inline>
   (() => {
     const header = document.querySelector('.site-header');
     if (!header) return;
-    const menus = [...header.querySelectorAll('.mobile-nav, .header-group')];
+    const menus = [...header.querySelectorAll('.header-group')];
     function updateSections() {
-      for (const link of header.querySelectorAll('[data-language-switch]')) {
+      for (const link of document.querySelectorAll('[data-language-switch]')) {
         const url = new URL(link.href);
         url.search = location.search;
         url.hash = location.hash;
         link.href = url.href;
       }
-      for (const link of header.querySelectorAll('[data-nav-section]')) {
+      for (const link of document.querySelectorAll('[data-nav-section]')) {
         const url = new URL(link.href);
         const active = url.pathname === location.pathname &&
           (url.hash === location.hash || (!location.hash && link.dataset.navSection === 'circulos'));
@@ -158,9 +141,11 @@ const current = (href: string) => {
     inset: 0 0 auto;
     z-index: 30;
   }
-  .site-header[data-scroll-hidden]:not(:has(.mobile-nav[open], .header-group[open], :focus-visible)) {
-    transform: translateY(-100%);
-    pointer-events: none;
+  @media (min-width: 1151px) {
+    .site-header[data-scroll-hidden]:not(:has(.header-group[open], :focus-visible)) {
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .site-header { transition: none; }
@@ -208,10 +193,6 @@ const current = (href: string) => {
     .theme-toggle__track::before { transition: transform .28s cubic-bezier(.22, .61, .36, 1); }
     .theme-toggle__sun, .theme-toggle__moon { transition: color .2s ease; }
   }
-  @media (max-width: 1150px) {
-    .theme-toggle { margin-inline-start: auto; }
-    .theme-toggle:not([hidden]) + .mobile-nav { margin-inline-start: 0; }
-  }
 
   .desktop-nav { gap: clamp(1rem, 3.6vw, 3.45rem); margin-inline: auto; }
   .desktop-nav > a, .header-group summary { font-size: .91rem; font-weight: 700; }
@@ -225,18 +206,15 @@ const current = (href: string) => {
   .site-header [aria-current], .site-header [data-current] { text-decoration: underline; text-decoration-color: var(--terra); text-decoration-thickness: 2px; text-underline-offset: .3em; }
   .site-header .header-language { display: inline-flex; min-block-size: 44px; min-inline-size: 38px; align-items: center; justify-content: center; }
   .site-header nav a small { margin-inline-start: .45rem; color: var(--muted); font-size: .72rem; }
-  .mobile-nav-group p { margin: .5rem .7rem .15rem; color: var(--terra); font-size: .76rem; font-weight: 700; }
-  .site-header .mobile-nav nav a { border: 0; }
-  .mobile-nav-group + .mobile-nav-main, .mobile-nav-main + .mobile-nav-group { border-block-start: 1px solid var(--line); }
-  .mobile-nav-main { font-weight: 700; }
   @media (max-width: 1150px) {
-    .site-header .header-inner { gap: .45rem; }
-    .site-header .brand { margin-inline-end: auto; }
-    .site-header .mobile-nav { margin-inline-start: 0; }
-    .site-header .mobile-nav nav { max-block-size: calc(100dvh - var(--site-header-height) - .75rem); }
-  }
-  @media (max-width: 375px) {
-    .menu-label { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
-    .site-header .mobile-nav summary { inline-size: 44px; padding-inline: 0; justify-content: center; }
+    :global(:root:has(.mobile-dock)) { --site-header-height: calc(4rem + env(safe-area-inset-top, 0px)); }
+    .site-header { position: relative; inset: auto; padding-block-start: env(safe-area-inset-top, 0px); }
+    .site-header--over-hero,
+    .site-header:has(~ :global(main) :global(.retreat-hero)) { position: absolute; inset: 0 0 auto; }
+    .site-header .header-inner {
+      min-block-size: calc(4rem - 1px);
+      padding-inline: max(0px, env(safe-area-inset-left) - 1rem) max(0px, env(safe-area-inset-right) - 1rem);
+    }
+    .site-header .theme-toggle { display: none; }
   }
 </style>

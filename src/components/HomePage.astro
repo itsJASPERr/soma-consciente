@@ -344,6 +344,9 @@ const calendar = [
     text-underline-offset: .24em;
     font-weight: 700;
   }
+  @media (max-width: 1150px) {
+    .home-hero { padding-block-end: max(calc(var(--section-wave-height) + 2rem), calc(var(--mobile-nav-height) + 1rem)); }
+  }
   .home-hero > :global(.section-wave) {
     position: absolute;
     inset: auto 0 0;

@@ -62,8 +62,12 @@ try {
       const resp=await page.goto(ROOT+route,{waitUntil:'domcontentloaded',timeout:10000});
       if(!resp?.ok()){failures.push(width+' '+route+' returned '+resp?.status());continue;}
       await page.waitForLoadState('load',{timeout:4500}).catch(()=>{});
-      const directoryLinks = page.locator('.site-header nav a[href="/aulas/"]');
-      const directoryLabels = await directoryLinks.allTextContents();
+      const directoryLinks = page.locator('.site-header nav a[href="/aulas/"], #mobile-site-menu nav a[href="/aulas/"]');
+      const directoryLabels = await directoryLinks.evaluateAll(links => links.map(link => {
+        const label = link.cloneNode(true);
+        label.querySelectorAll('[aria-hidden="true"]').forEach(decoration => decoration.remove());
+        return label.textContent;
+      }));
       const expectedLabel = availableAulas.length ? 'Aulas' : 'Aulas En preparación';
       if (directoryLabels.length !== 2 || directoryLabels.some(label => label.trim().replace(/\s+/g, ' ') !== expectedLabel)) {
         failures.push(width+'px '+route+': Aula directory link or release label is missing from the desktop or mobile menu');

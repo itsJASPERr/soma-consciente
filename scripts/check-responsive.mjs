@@ -68,7 +68,7 @@ try{
         const items=[];
         const interesting=[
           '.site-header .brand',
-          '.site-header .mobile-nav summary',
+          '.mobile-dock [data-mobile-menu-open]',
           '.home-hero h1','.home-calendar h3','.home-calendar .journey-link',
           '.theme-toggle','.program-preview__themes li','.home-library h3',
           '.journey-hero h1','.journey-row h2','.journey-resource-list a',
@@ -110,16 +110,18 @@ try{
             problems.push('the January date, venue, included circles and CTA must appear before the photo on mobile');
           }
         }
-        const menu=document.querySelector('.site-header .mobile-nav summary');
+        const menu=document.querySelector('[data-mobile-menu-open]');
         const brand=document.querySelector('.site-header .brand');
         const language=document.querySelector('.site-header .header-language');
-        const menuVisible=menu&&getComputedStyle(menu).display!=='none'&&
-          getComputedStyle(menu.closest('.mobile-nav')).display!=='none';
+        const menuVisible=menu&&menu.getBoundingClientRect().width>0;
         if(viewport<=1150){
           if(!menuVisible) problems.push('mobile menu is hidden');
           if (!language || !language.getBoundingClientRect().width) problems.push('language switch is hidden');
           if(menuVisible&&brand&&language&&brand.getBoundingClientRect().right>language.getBoundingClientRect().left-2)
-            problems.push('header brand/menu collision');
+            problems.push('header brand/language collision');
+          if(menuVisible && menu.getBoundingClientRect().height < 44) problems.push('mobile menu target is too short');
+        } else if (menuVisible) {
+          problems.push('mobile menu is visible on desktop');
         }
         const rootWidth=document.documentElement.scrollWidth;
         const bodyWidth=document.body.scrollWidth;
@@ -140,14 +142,15 @@ try{
     }
     if(width<=1150){
       await page.goto(HOST+BASE+'/',{waitUntil:'load'});
-      const menu = page.locator('.mobile-nav summary');
-      await menu.evaluate(summary => summary.click());
-      const nav=page.locator('.mobile-nav nav');
-      if(!await nav.isVisible()) errors.push(width+' hamburger menu does not open');
-      const bounds=await nav.boundingBox();
-      if(bounds && (bounds.x < -2 || bounds.x+bounds.width > width+2))
-        errors.push(width+' menu off screen: '+JSON.stringify(bounds));
-      await menu.evaluate(summary => summary.click());
+      const menu = page.locator('[data-mobile-menu-open]');
+      const dialog = page.locator('#mobile-site-menu');
+      await menu.press('Enter');
+      assert.ok(await dialog.evaluate(element => element.matches(':modal')), 'mobile menu opens as a modal');
+      const bounds = await dialog.boundingBox();
+      assert.ok(bounds && bounds.x < 2 && bounds.y < 2 && bounds.width >= width - 2 && bounds.height >= 898, 'mobile menu fills the viewport');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.hasAttribute('data-mobile-menu-open'));
     }
     console.log('Checked '+width+'px across '+paths.length+' pages');
   }
@@ -162,7 +165,7 @@ try{
         const style = getComputedStyle(header);
         return visible
           ? Math.abs(bounds.top) < 1 && style.opacity === '1'
-          : bounds.bottom <= 1 && style.pointerEvents === 'none';
+          : bounds.bottom <= 1;
       }, visible);
       const waitForHeaderSurface = translucent => page.waitForFunction(translucent => {
         const header = document.querySelector('.site-header');
@@ -186,7 +189,7 @@ try{
         assert.equal(clickable, true, 'homepage header is clickable without scrolling');
         await scrollTo(380);
         await waitForHeader(false);
-        await scrollTo(48);
+        await scrollTo(width === 375 ? 0 : 48);
         await waitForHeader(true);
         await waitForHeaderSurface(true);
       } else {
@@ -200,16 +203,16 @@ try{
         assert.ok(date && date.y >= 0 && date.y + date.height < 900, 'retreat date appears in the first viewport');
         assert.ok(action && action.y + action.height < 900, 'retreat action appears in the first viewport');
         await scrollTo(380);
-        await waitForHeader(true);
+        await waitForHeader(width !== 375);
       }
 
       if (width === 375) {
-        const menu = page.locator('.mobile-nav summary');
-        await menu.evaluate(summary => summary.click());
-        assert.equal(await menu.evaluate(summary => summary.parentElement.open), true);
-        await waitForHeader(true);
-        await menu.evaluate(summary => summary.click());
-        await waitForHeader(true);
+        const menu = page.locator('[data-mobile-menu-open]');
+        const bounds = await menu.boundingBox();
+        assert.ok(bounds && bounds.y >= 830 && bounds.y + bounds.height <= 900, 'mobile navigation stays at the bottom while scrolling');
+        await menu.click();
+        await page.locator('[data-mobile-menu-close]').click();
+        await page.locator('#mobile-site-menu').waitFor({ state: 'hidden' });
       }
 
       await scrollTo(0);
@@ -217,6 +220,21 @@ try{
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');
+
+  for (const [width, height] of [[320, 570], [390, 844], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    for (const locale of ['es', 'en']) {
+      await page.goto(HOST + '/' + locale + '/encuentros/retiro-enero-2027/');
+      const dock = page.locator('body > .mobile-dock');
+      const dockBounds = await dock.boundingBox();
+      for (const selector of ['.retreat-hero .retreat-button', '.retreat-hero .retreat-reel__pause', '.retreat-hero .retreat-reel__volume button']) {
+        const control = page.locator(selector);
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < dockBounds.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
+        await control.click({ trial: true });
+      }
+    }
+  }
 
   for (const width of [1151, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -237,7 +255,8 @@ try{
 
   await page.setViewportSize({width:375,height:900});
   await page.goto(HOST+BASE+'/');
-  const themeToggle = page.getByRole('switch', { name: 'Modo oscuro' });
+  const openMobileMenu = () => page.locator('[data-mobile-menu-open]').click();
+  const themeToggle = page.locator('#mobile-site-menu').getByRole('switch', { name: 'Modo oscuro' });
   const waitForDarkMode = checked => page.waitForFunction(checked => (
     document.querySelector('[data-theme-toggle]')?.getAttribute('aria-checked') === String(checked)
   ), checked);
@@ -246,6 +265,7 @@ try{
   await chromeTheme.send('Emulation.setAutoDarkModeOverride', { enabled: true });
   await waitForDarkMode(true);
   const darkBackground = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
+  await openMobileMenu();
   await themeToggle.press('Space');
   await waitForDarkMode(false);
   const lightBackground = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
@@ -254,10 +274,12 @@ try{
   assert.deepEqual(lightScheme.split(' ').sort(), ['light', 'only']);
   assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'only light');
   assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#f7f1e8');
+  await page.locator('[data-mobile-menu-close]').click();
   await page.goto(HOST + BASE + '/biblioteca/');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'only light');
   assert.equal(await page.locator('.site-header').evaluate(header => getComputedStyle(header).backgroundColor), 'rgb(247, 241, 232)');
+  await openMobileMenu();
   await themeToggle.click();
   await waitForDarkMode(true);
   await page.reload();
@@ -361,9 +383,9 @@ try{
   await page.waitForURL('**/encuentros/retiro-enero-2027/#cronograma');
   await page.locator('#cronograma:target').waitFor();
   await page.waitForFunction(() => {
-    const headerHeight = document.querySelector('.site-header').offsetHeight;
+    const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart);
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
-    return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
+    return Math.abs(schedule.top - offset) <= 2;
   });
   const film = retreatHero.locator('video');
   assert.notEqual(await film.getAttribute('loop'), null);
@@ -646,11 +668,11 @@ try{
     assert.equal(circleLink.pathname, encounterLink.pathname);
     assert.match(circleLink.searchParams.get('text'), /círculo semanal/);
   }
-  const mobileMenu = page.locator('.mobile-nav');
-  await mobileMenu.locator('summary').click();
+  const mobileMenu = page.locator('#mobile-site-menu');
+  await openMobileMenu();
   await mobileMenu.getByRole('link', { name: 'Comunidad de WhatsApp', exact: true }).click();
   await page.waitForURL('**/acompanamiento/#grupo-whatsapp');
-  await mobileMenu.locator('nav').waitFor({ state: 'hidden' });
+  await mobileMenu.waitFor({ state: 'hidden' });
   const groupLink = new URL(await page.getByRole('link', { name: 'Unirme al grupo' }).getAttribute('href'));
   assert.equal(groupLink.origin, 'https://chat.whatsapp.com');
   const teamMembers = [
