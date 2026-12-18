@@ -80,17 +80,19 @@ const calendar = [
     <SectionWave tone="ground" />
   </section>
 
-  <section class="container home-arrival" id="recorrido" aria-labelledby="home-arrival-title">
-    <p class="eyebrow">Un momento para escucharte</p>
-    <h2 id="home-arrival-title">Hacé una pausa.</h2>
-    <p>Si querés, sentí el apoyo de tus pies o del asiento. Quedate un momento ahí. ¿Qué notás?</p>
-    <p>SOMA Consciente es un espacio para encontrarnos, escuchar lo que aparece y llevar algo de lo vivido a la vida cotidiana.</p>
-    <a class="journey-link" href={calendar.length ? '#encontrarnos' : '#integracion-en-soma'}>Seguir el recorrido <span aria-hidden="true">↓</span></a>
-  </section>
+  <div class="home-introduction">
+    <section class="container home-arrival" id="recorrido" aria-labelledby="home-arrival-title">
+      <p class="eyebrow">Un momento para escucharte</p>
+      <h2 id="home-arrival-title">Hacé una pausa.</h2>
+      <p>Si querés, sentí el apoyo de tus pies o del asiento. Quedate un momento ahí. ¿Qué notás?</p>
+      <p>SOMA Consciente es un espacio para encontrarnos, escuchar lo que aparece y llevar algo de lo vivido a la vida cotidiana.</p>
+      <a class="journey-link" href={calendar.length ? '#encontrarnos' : '#integracion-en-soma'}>Seguir el recorrido <span aria-hidden="true">↓</span></a>
+    </section>
 
-  <ul class="home-values" id="nuestros-valores" aria-label="Nuestros valores" role="list">
-    <li>Presencia</li><li>Integración</li><li>Autonomía</li><li>Respeto</li><li>Comunidad</li>
-  </ul>
+    <ul class="home-values" id="nuestros-valores" aria-label="Nuestros valores" role="list">
+      <li>Presencia</li><li>Integración</li><li>Autonomía</li><li>Respeto</li><li>Comunidad</li>
+    </ul>
+  </div>
 
   {calendar.length > 0 && (
     <section class="home-calendar" id="encontrarnos" aria-labelledby="home-encounter-title">
@@ -258,6 +260,9 @@ const calendar = [
 </script>
 
 <style>
+  :global(main):has(> .home-hero) {
+    --home-arrival-surface: light-dark(var(--journey-ground), #3a4d40);
+  }
   .home-hero {
     --section-wave-height: clamp(3rem, 8vw, 7rem);
     position: relative;
@@ -355,9 +360,16 @@ const calendar = [
     }
   }
   .home-hero > :global(.section-wave) {
+    --section-ground: var(--home-arrival-surface);
     position: absolute;
     z-index: 2;
     inset: auto 0 0;
+  }
+  .home-introduction { background: var(--home-arrival-surface); }
+  .home-calendar > :global(.section-wave--start),
+  .home-introduction + :global(.home-integration) > :global(.section-wave--start) {
+    --section-ground: var(--home-arrival-surface);
+    background: linear-gradient(var(--home-arrival-surface) 2px, transparent 2px);
   }
   .home-values {
     display: flex;
@@ -383,6 +395,7 @@ const calendar = [
     padding-block: clamp(3rem, 8vw, 7.5rem);
     text-align: center;
   }
+  .home-introduction .home-arrival .eyebrow { color: light-dark(#7d5938, #e4c48a); }
   .home-arrival h2, .home-aulas h2 {
     margin: 0 0 .75rem;
     font-size: clamp(2.25rem, 4.6vw, 4.15rem);
