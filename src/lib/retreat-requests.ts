@@ -17,7 +17,6 @@ const internationalPlans = localPlans.map(plan => ({
 }));
 export const retreatPaymentPlans = [...localPlans, ...internationalPlans];
 export const retreatPlansFor = (english: boolean) => english ? internationalPlans : localPlans;
-export const circleUsdMonthly = usdAtLaunch(20000);
 
 const localRebates = [
   { id: 'with_friend', label: 'Inscripción con un amigo o una amiga', discount: '10% de descuento' },
