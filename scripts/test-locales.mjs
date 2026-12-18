@@ -48,6 +48,18 @@ for (const locale of ['en', 'es']) {
 }
 assert.match(page('en/aulas/nicole'), /name="robots" content="noindex"/);
 assert.match(page('en/aulas/jasper/musica-medicina/escuchar/que-es-la-musica'), /Listening Beyond Songs/);
+for (const locale of ['es', 'en']) {
+  for (const legalRoute of ['/politica-de-privacidad', '/terminos-y-condiciones']) {
+    const legalPage = page(locale + legalRoute);
+    assert.match(legalPage, /<meta name="robots" content="noindex"/);
+    assert.doesNotMatch(legalPage, /privacy-draft|terms-draft|privacy-blank|\[(?:completar|to complete)|\b(?:borrador|draft)\b/i);
+    if (locale === 'en') {
+      assert.match(legalPage, legalRoute.endsWith('privacidad')
+        ? /How SOMA Consciente handles data from contact requests/
+        : /To request a change or cancellation, use the same channel/);
+    }
+  }
+}
 assert.ok(!existsSync('dist/en/mensajes/index.html'), 'The protected inbox must not be exported under a language prefix.');
 
 console.log('PASS: browser locale selection, localized routes, USD and ARS pricing, social tags, learning content, and protected inbox.');
