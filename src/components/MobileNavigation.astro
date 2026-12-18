@@ -1,0 +1,180 @@
+---
+import { Icon } from 'astro-icon/components';
+import Brand from './Brand.astro';
+import MobileDock from './MobileDock.astro';
+import { navigation, navigationCurrent, retreatNavTracking } from '../lib/navigation';
+import { path } from '../lib/paths';
+
+interface Props {
+  localePath: string;
+  english: boolean;
+  groups: ReturnType<typeof navigation>;
+  aulasInPreparation: boolean;
+  alternate: 'en' | 'es';
+  alternateName: string;
+}
+
+const { localePath, english, groups, aulasInPreparation, alternate, alternateName } = Astro.props;
+const [encounters, integration, library, about] = groups;
+const primary = [
+  { href: '/', label: english ? 'Home' : 'Inicio' },
+  encounters,
+  integration,
+  library,
+];
+---
+<MobileDock {localePath} {english} />
+<dialog id="mobile-site-menu" class="mobile-menu" aria-labelledby="mobile-menu-title">
+  <div class="mobile-menu__scroll">
+    <div class="container mobile-menu__content">
+      <div class="mobile-menu__brand"><Brand compact /></div>
+      <h2 id="mobile-menu-title" tabindex="-1" autofocus>Menú</h2>
+      <nav aria-label="Navegación móvil">
+        <ul class="mobile-menu__primary" role="list">
+          {primary.map(link => (
+            <li>
+              <a class="mobile-menu__row" href={path(link.href)} aria-current={navigationCurrent(link.href, localePath)}
+                {...(link === encounters ? retreatNavTracking : {})}>
+                <span>{link.label}</span> <span aria-hidden="true">→</span>
+              </a>
+              {link === integration && (
+                <ul class="mobile-menu__integration" role="list">
+                  {integration.children.map(item => (
+                    <li><a class="mobile-menu__sub" href={path(item.href)} data-nav-section={item.href.split('#')[1]}>
+                      <span>{item.label}</span> <span aria-hidden="true">→</span>
+                    </a></li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        <section class="mobile-menu__about" aria-labelledby="mobile-menu-about">
+          <h3 id="mobile-menu-about">{about.label}</h3>
+          <ul role="list">
+            {about.children.map(item => (
+              <li><a class="mobile-menu__sub" href={path(item.href)} aria-current={navigationCurrent(item.href, localePath)}>
+                <span>{item.label}{item.href === '/aulas/' && aulasInPreparation && <small>{' '}En preparación</small>}</span>
+                <span aria-hidden="true">→</span>
+              </a></li>
+            ))}
+          </ul>
+        </section>
+      </nav>
+      <div class="mobile-menu__tools">
+        <a href={path('/' + alternate + localePath)} data-language-switch lang={alternate} hreflang={alternate}>
+          <Icon name="iconoir:globe" size={18} aria-hidden="true" /> {alternateName}
+        </a>
+        <button type="button" role="switch" aria-checked="false" data-theme-toggle hidden>
+          <Icon name="iconoir:half-moon" size={18} aria-hidden="true" /> Modo oscuro
+        </button>
+      </div>
+    </div>
+  </div>
+  <MobileDock {localePath} {english} insideMenu />
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#mobile-site-menu');
+  const opener = document.querySelector<HTMLButtonElement>('[data-mobile-menu-open]');
+  if (dialog && opener && typeof dialog.showModal === 'function') {
+    const mobile = window.matchMedia('(max-width: 1150px)');
+    opener.hidden = false;
+    opener.addEventListener('click', () => {
+      dialog.showModal();
+      opener.setAttribute('aria-expanded', 'true');
+      dialog.querySelector<HTMLElement>('.mobile-menu__scroll')?.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    dialog.querySelector('[data-mobile-menu-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event instanceof MouseEvent && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      if (event.target instanceof Element && event.target.closest('a')) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      opener.setAttribute('aria-expanded', 'false');
+      if (mobile.matches) opener.focus({ preventScroll: true });
+    });
+    mobile.addEventListener('change', event => {
+      if (!event.matches && dialog.open) dialog.close();
+    });
+  }
+</script>
+
+<style>
+  .mobile-menu { display: none; }
+  @media (max-width: 1150px) {
+    :global(:root) {
+      --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+      scroll-padding-block: .8rem calc(var(--mobile-nav-height) + 1rem);
+    }
+    :global(:root:has(#mobile-site-menu[open])) { overflow: hidden; }
+    :global(:root:has(#program-launch-dialog)) { scrollbar-gutter: auto; }
+    :global(body) { padding-block-end: var(--mobile-nav-height); }
+    .mobile-menu[open] {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      inline-size: 100%;
+      block-size: 100%;
+      block-size: 100dvh;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: var(--paper);
+      color: var(--pine-dark);
+      overflow: hidden;
+    }
+    .mobile-menu::backdrop { background: var(--paper); }
+    .mobile-menu__scroll {
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      padding-top: env(safe-area-inset-top, 0px);
+      scroll-padding: .85rem;
+    }
+    .mobile-menu__content {
+      max-inline-size: 34rem;
+      padding: .8rem max(.15rem, env(safe-area-inset-right)) 1rem max(.15rem, env(safe-area-inset-left));
+    }
+    .mobile-menu__brand { margin-block-end: .9rem; }
+    .mobile-menu h2 { font-size: clamp(2.15rem, 9vw, 2.8rem); margin: 0 0 .35rem; }
+    .mobile-menu h2:focus { outline: none; }
+    .mobile-menu ul { margin: 0; padding: 0; list-style: none; }
+    .mobile-menu__primary > li + li { border-block-start: 1px solid var(--line); }
+    .mobile-menu__row, .mobile-menu__sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .45rem;
+      min-block-size: 44px;
+    }
+    .mobile-menu__row { font: 400 1.35rem/1.14 var(--font-display); }
+    .mobile-menu__sub { font: 700 .88rem/1.25 var(--font-body); }
+    .mobile-menu__row [aria-hidden], .mobile-menu__sub [aria-hidden] {
+      color: var(--terra); font: 400 .9rem/1 var(--font-body);
+    }
+    .mobile-menu a[aria-current] > span:first-child {
+      text-decoration: underline; text-decoration-color: var(--terra); text-underline-offset: .3em;
+    }
+    .mobile-menu .mobile-menu__integration { padding: 0 0 .35rem .62rem; }
+    .mobile-menu__about {
+      margin-block: .7rem 0;
+      padding: .8rem .85rem .45rem;
+      background: var(--surface-sage);
+      border-radius: .85rem;
+    }
+    .mobile-menu__about h3 { font-size: 1.23rem; margin: 0 0 .15rem; }
+    .mobile-menu__about ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .9rem; }
+    .mobile-menu__about small { display: block; color: var(--muted); font-size: .7rem; font-weight: 400; }
+    .mobile-menu__tools { display: flex; justify-content: space-between; gap: .7rem; margin-block-start: .4rem; }
+    .mobile-menu__tools :is(a, button) {
+      display: inline-flex; align-items: center; min-block-size: 44px; gap: .4rem; padding: 0;
+      border: 0; background: none; color: inherit; font: 700 .82rem/1.2 var(--font-body);
+    }
+    .mobile-menu__tools button { cursor: pointer; }
+    .mobile-menu__tools button[hidden] { display: none; }
+    .mobile-menu__tools [aria-checked='true'] svg { color: var(--terra); }
+  }
+</style>

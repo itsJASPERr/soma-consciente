@@ -1,8 +1,10 @@
 ---
 import EditorialPhoto from '../components/EditorialPhoto.astro';
+import SectionWave from '../components/SectionWave.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { loadHomepage } from '../lib/home';
 import { mediaUrl } from '../lib/media';
+import { retreatEntryPath } from '../lib/offerings';
 import { path } from '../lib/paths';
 
 const home = await loadHomepage();
@@ -28,22 +30,28 @@ const principles = [
       <h1>Conocer, sentir, integrar.</h1>
       <p class="journey-lead">Creamos espacios para estar presentes, disfrutar y compartir lo que nos pasa. También hacemos lugar a lo incómodo, con cuidado y respeto por el ritmo de cada persona.</p>
       <div class="journey-actions">
-        <a class="btn" href={path('/encuentros/')}>Conocer los encuentros <span aria-hidden="true">↗</span></a>
+        <a class="btn" href={path(retreatEntryPath)}>Conocer los encuentros <span aria-hidden="true">↗</span></a>
         <a class="btn btn--outline" href={path('/biblioteca/')}>Ir a la Biblioteca <span aria-hidden="true">↗</span></a>
       </div>
     </div>
     <EditorialPhoto image={landscape} priority />
   </section>
   <section class="journey-band">
+    <SectionWave tone="ground" edge="start" />
     <div class="container journey-band__one">
       <blockquote class="journey-band__quote">La persona permanece en el centro. Las prácticas están al servicio de su proceso.</blockquote>
     </div>
+    <SectionWave tone="ground" />
   </section>
   <section class="container principles" aria-label="Principios de SOMA">
     {principles.map(({ title, description }) => (
       <div><h2>{title}</h2><p>{description}</p></div>
     ))}
   </section>
+  <div class="container approach-next journey-actions">
+    <a class="btn" href={path('/nucleo/')}>Ver cómo se encuentran las prácticas <span aria-hidden="true">↗</span></a>
+    <a class="journey-link" href={path('/biblioteca/pausa-de-presencia/')}>Probar una pausa de presencia <span aria-hidden="true">↗</span></a>
+  </div>
 </SiteLayout>
 
 <style>
@@ -53,7 +61,7 @@ const principles = [
     gap: 1rem clamp(1rem, 3vw, 2rem);
     padding-block: var(--journey-spacing);
   }
-  .principles > div { border-block-start: 1px solid var(--journey-rule); padding-block-start: .85rem; }
+  .principles > div { padding-block-start: .85rem; }
   .principles h2 { font-size: clamp(1.4rem, 2vw, 2.05rem); color: var(--pine-dark); margin-block-end: .45rem; }
   .principles p { margin: 0; }
   @media (max-width: 780px) {
@@ -62,4 +70,5 @@ const principles = [
   @media (max-width: 430px) {
     .principles { grid-template-columns: minmax(0,1fr); }
   }
+  .approach-next { padding-block-end: var(--journey-spacing); }
 </style>

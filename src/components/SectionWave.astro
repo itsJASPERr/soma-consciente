@@ -1,0 +1,20 @@
+---
+interface Props {
+  tone?: 'cream' | 'ground';
+  edge?: 'start' | 'end';
+  meetsFooter?: boolean;
+  shallow?: boolean;
+}
+
+const { tone = 'cream', edge = 'end', meetsFooter = false, shallow = false } = Astro.props;
+---
+<div class:list={['section-wave', `section-wave--${tone}`, {
+  'section-wave--start': edge === 'start',
+  'section-wave--footer': meetsFooter,
+  'section-wave--shallow': shallow,
+}]} aria-hidden="true">
+  <svg viewBox="0 0 1440 100" preserveAspectRatio="none" focusable="false">
+    <path class="section-wave__wash" d="M0 56C214 96 350 12 590 19S976 84 1190 53c104-15 181-16 250-4v51H0Z" />
+    <path d="M0 71c226 35 354-39 590-32s386 62 600 33c104-14 181-16 250-4v32H0Z" />
+  </svg>
+</div>

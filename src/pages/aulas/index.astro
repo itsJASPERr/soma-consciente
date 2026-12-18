@@ -30,6 +30,9 @@ const available = aulas.filter(aula => aula.launchStatus !== 'upcoming');
           <p class="journey-lead">Las cuatro perspectivas de SOMA dan forma a recorridos que estamos desarrollando. Mientras tanto, podés explorar las prácticas abiertas de la Biblioteca.</p>
         </>
       )}
+      <div class="journey-actions">
+        <a class="btn" href={path('/biblioteca/pausa-de-presencia/')}>Probar una pausa de presencia <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
     <img class="journey-emblem" src={path('/media/soma-original-emblem.png')} alt="Emblema original de SOMA CONSCIENTE" width="520" height="405" />
   </section>
@@ -44,9 +47,9 @@ const available = aulas.filter(aula => aula.launchStatus !== 'upcoming');
     <ul class="container aula-upcoming-list" aria-label="Aulas en desarrollo">
       {upcoming.map(aula => (
         <li>
-          <div class="aula-upcoming" role="link" aria-disabled="true">
+          <div class="aula-upcoming">
             <span aria-hidden="true"><SomaAulaSymbol symbol={aula.symbol} /></span>
-            <div><h2>{aula.name}</h2><p>En desarrollo</p></div>
+            <div><h2>{aula.name}</h2><p>En preparación</p></div>
           </div>
         </li>
       ))}
@@ -75,7 +78,6 @@ const available = aulas.filter(aula => aula.launchStatus !== 'upcoming');
     gap: .72rem;
     padding-block: .9rem;
     border-block-start: 1px solid var(--journey-rule);
-    filter: grayscale(1);
     color: var(--muted);
   }
   .aula-upcoming :global(img) { display: block; inline-size: 100%; block-size: auto; }

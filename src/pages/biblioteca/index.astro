@@ -1,13 +1,14 @@
 ---
 import EditorialPhoto from '../../components/EditorialPhoto.astro';
+import SectionWave from '../../components/SectionWave.astro';
 import ResourceList from '../../components/ResourceList.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { loadResources } from '../../lib/content';
+import { featuredPractice, loadResources } from '../../lib/content';
 import { mediaUrl } from '../../lib/media';
 import { path } from '../../lib/paths';
 
 const resources = await loadResources();
-const featured = resources.find(resource => resource.slug === 'pausa-de-presencia') || resources[0];
+const featured = featuredPractice(resources);
 const image = featured && { src: mediaUrl(featured.image), alt: featured.imageAlt || featured.title };
 ---
 <SiteLayout
@@ -23,7 +24,8 @@ const image = featured && { src: mediaUrl(featured.image), alt: featured.imageAl
       <h1>Una Biblioteca para tu camino.</h1>
       <p class="journey-lead">Prácticas sencillas, lecturas y preguntas para explorar a tu ritmo. Podés empezar gratuitamente y sin registro.</p>
       {featured && (
-        <div class="journey-actions">
+        <div>
+          <p>{featured.category} · {featured.duration}</p>
           <a class="btn" href={path('/biblioteca/' + featured.slug + '/')}>Leer «{featured.title}» <span aria-hidden="true">↗</span></a>
         </div>
       )}
@@ -37,10 +39,12 @@ const image = featured && { src: mediaUrl(featured.image), alt: featured.imageAl
     </section>
   )}
   <section class="journey-band">
+    <SectionWave tone="ground" edge="start" />
     <div class="container journey-band__one library-end">
       <h2>Un primer paso es suficiente.</h2>
       <p>Adaptá cada práctica a tu situación, escuchá tus límites y elegí a tu propio ritmo.</p>
     </div>
+    <SectionWave meetsFooter />
   </section>
 </SiteLayout>
 

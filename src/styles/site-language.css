@@ -1,0 +1,22 @@
+.section-wave {
+  block-size: var(--section-wave-height, clamp(2.5rem, 6vw, 5.25rem));
+  color: var(--cream);
+  pointer-events: none;
+}
+
+.section-wave svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: currentColor;
+}
+
+.section-wave__wash { opacity: .28; }
+.section-wave--shallow { --section-wave-height: clamp(1.65rem, 3.5vw, 3rem); }
+.section-wave--shallow .section-wave__wash { display: none; }
+.section-wave--ground { color: var(--section-ground, var(--journey-ground)); }
+.section-wave--start svg { transform: rotate(180deg); }
+.section-wave--start { margin-block-start: -1px; }
+.section-wave:not(.section-wave--start) { margin-block-end: -1px; }
+.journey-page { --journey-ground: light-dark(#f6efe3, var(--paper)); }
+.journey-page:has(main .section-wave--footer) .site-footer { border-block-start: 0; }

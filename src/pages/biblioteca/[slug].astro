@@ -12,6 +12,7 @@ export async function getStaticPaths() {
 }
 
 const { resource } = Astro.props as { resource: Resource };
+const related = (await loadResources()).find(item => item.slug !== resource.slug);
 const image = { src: mediaUrl(resource.image), alt: resource.imageAlt || resource.title };
 const description = resource.summary + ' ' + resource.category + ' de ' + resource.duration + ' en la Biblioteca abierta de SOMA.';
 const article = {
@@ -55,9 +56,10 @@ const article = {
       <blockquote>«{resource.reflection}»</blockquote>
       <p class="resource-reading__care">Esta práctica es una invitación educativa y no sustituye atención de salud mental o médica. Si alguna sensación resulta incómoda, podés detenerte, orientarte en tu entorno o pedir apoyo.</p>
     </article>
-    <div>
+    <aside class="resource-more">
+      {related && <p><strong>Otra práctica</strong><br /><a class="journey-link" href={path('/biblioteca/' + related.slug + '/')}>{related.title} <span aria-hidden="true">↗</span></a></p>}
       <a class="btn btn--outline" href={path('/biblioteca/')}>Volver a la Biblioteca <span aria-hidden="true">↗</span></a>
-    </div>
+    </aside>
   </div>
 </SiteLayout>
 

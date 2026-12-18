@@ -1,7 +1,10 @@
 ---
 import Brand from './Brand.astro';
+import MobileNavigation from './MobileNavigation.astro';
 import { Icon } from 'astro-icon/components';
-import { retreatCta } from '../lib/analytics';
+import { loadAulas } from '../lib/content';
+import { navigation, navigationCurrent, retreatNavTracking } from '../lib/navigation';
+import { retreatEntryPath } from '../lib/offerings';
 import { path } from '../lib/paths';
 import { unlocalizedPath, urlLocale } from '../lib/locale';
 
@@ -14,175 +17,135 @@ const locale = urlLocale(Astro.url.pathname) ?? 'es';
 const alternate = locale === 'en' ? 'es' : 'en';
 const alternateName = locale === 'en' ? 'Español' : 'English';
 const localePath = ['/404.html', '/mensajes/'].includes(Astro.url.pathname) ? '/' : unlocalizedPath(Astro.url.pathname);
-const links = [
-  { label: 'Encuentros', href: '/encuentros/' },
-  { label: 'Círculos', href: '/acompanamiento/#circulos' },
-  { label: 'Comunidad', href: '/acompanamiento/#grupo-whatsapp' },
-  { label: 'Enfoque', href: '/enfoque/' },
-  { label: 'El Núcleo', href: '/nucleo/' },
-  { label: 'Biblioteca', href: '/biblioteca/' },
-  { label: 'Equipo', href: '/equipo/' }
-];
+const groups = navigation(locale);
+const aulasInPreparation = (await loadAulas()).every(aula => aula.launchStatus === 'upcoming');
+const current = (href: string) => navigationCurrent(href, localePath);
 ---
 <header class="site-header" data-reveal-header={reveal || undefined}>
   <div class="container header-inner">
     <Brand />
     <nav class="desktop-nav" aria-label="Navegación principal">
-      {links.map((link) => <a href={path(link.href)}>{link.label}</a>)}
+      {groups.map(group => group.children.length ? (
+        <details class="header-group" name="header-navigation">
+          <summary data-current={group.children.some(link => current(link.href)) || undefined}>
+            {group.label} <Icon name="iconoir:nav-arrow-down" size={15} aria-hidden="true"/>
+          </summary>
+          <ul>
+            {group.children.map(link => (
+              <li><a href={path(link.href)} aria-current={link.href.includes('#') ? undefined : current(link.href)} data-nav-section={link.href.split('#')[1]}>{link.label}{link.href === '/aulas/' && aulasInPreparation && <small>{' '}En preparación</small>}</a></li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <a href={path(group.href)} aria-current={current(group.href)}
+          {...(group.href === retreatEntryPath ? retreatNavTracking : {})}>{group.label}</a>
+      ))}
     </nav>
-    <a class="header-cta" href={path('/encuentros/')} {...retreatCta('listing', 'site_header')}>Ver encuentros <span aria-hidden="true">↗</span></a>
     <button class="theme-toggle" type="button" role="switch" aria-label="Modo oscuro" aria-checked="false" data-theme-toggle hidden>
       <span class="theme-toggle__track" aria-hidden="true">
         <Icon name="iconoir:sun-light" size={15} class="theme-toggle__sun" />
         <Icon name="iconoir:half-moon" size={15} class="theme-toggle__moon" />
       </span>
     </button>
-    <details class="mobile-nav">
-      <summary aria-label="Abrir menú de navegación">Menú <Icon name="iconoir:menu" size={20} aria-hidden="true"/></summary>
-      <nav aria-label="Navegación móvil">
-        {links.map((link) => <a href={path(link.href)}>{link.label}</a>)}
-        <a data-language-switch href={path('/' + alternate + localePath)} lang={alternate} hreflang={alternate}>{alternateName}</a>
-      </nav>
-    </details>
     <a class="header-language" data-language-switch href={path('/' + alternate + localePath)}
       aria-label={alternateName} lang={alternate} hreflang={alternate}>{alternate.toUpperCase()}</a>
   </div>
 </header>
+<MobileNavigation {localePath} english={locale === 'en'} {groups} {aulasInPreparation} {alternate} {alternateName} />
 <script is:inline>
   (() => {
     const header = document.querySelector('.site-header');
     if (!header) return;
-
-    const menu = header.querySelector('.mobile-nav');
-    for (const link of header.querySelectorAll('[data-language-switch]')) {
-      const url = new URL(link.href);
-      url.search = location.search;
-      url.hash = location.hash;
-      link.href = url.href;
+    const menus = [...header.querySelectorAll('.header-group')];
+    function updateSections() {
+      for (const link of document.querySelectorAll('[data-language-switch]')) {
+        const url = new URL(link.href);
+        url.search = location.search;
+        url.hash = location.hash;
+        link.href = url.href;
+      }
+      for (const link of document.querySelectorAll('[data-nav-section]')) {
+        const url = new URL(link.href);
+        const active = url.pathname === location.pathname &&
+          (url.hash === location.hash || (!location.hash && link.dataset.navSection === 'circulos'));
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
     }
-    menu?.querySelector('nav')?.addEventListener('click', event => {
-      if (event.target instanceof Element && event.target.closest('a')) menu.open = false;
-    });
-
-    const finishIntro = () => header.removeAttribute('data-intro-hidden');
-    let coverHero = null;
-    let homeHero = null;
-    const syncCoverHero = () => {
-      if (homeHero) {
-        // The homepage nav stays on screen at rest. Only the retreat film conceals it.
-        header.removeAttribute('data-hero-conceal');
-        header.removeAttribute('data-intro-hidden');
-        header.toggleAttribute('data-over-home-hero', homeHero.getBoundingClientRect().bottom > header.offsetHeight);
-      } else {
-        header.removeAttribute('data-over-home-hero');
-      }
-      if (!coverHero) return;
-      const bottom = coverHero.getBoundingClientRect().bottom;
-      const conceal = bottom > window.innerHeight * 0.85;
-      header.toggleAttribute('data-hero-conceal', conceal);
-      header.removeAttribute('data-intro-hidden');
-      if (!conceal) header.removeAttribute('data-scroll-hidden');
-    };
-    const watchCoverHero = () => {
-      homeHero = document.querySelector('.home-hero');
-      coverHero = document.querySelector('.retreat-hero');
-      if (homeHero && !coverHero) header.removeAttribute('data-hero-conceal');
-      if (!homeHero && !coverHero) {
-        header.removeAttribute('data-hero-conceal');
-        return;
-      }
-      header.classList.add('site-header--over-hero');
-      syncCoverHero();
-      const hero = coverHero || homeHero;
-      heroInView = hero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
-    };
-    if (header.hasAttribute('data-reveal-header')) {
-      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      header.classList.add('site-header--reveal');
-      const begin = () => {
-        watchCoverHero();
-        // The homepage header stays clickable at rest. Other reveal pages keep the short intro.
-        if (document.querySelector('.home-hero') || motion.matches || window.scrollY > 8) return;
-        if (header.hasAttribute('data-hero-conceal')) return;
-        header.setAttribute('data-intro-hidden', '');
-        window.setTimeout(finishIntro, 4000);
-        header.addEventListener('focusin', finishIntro, { once: true });
-        motion.addEventListener('change', finishIntro, { once: true });
-      };
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
-      else begin();
-      window.addEventListener('resize', syncCoverHero);
-      window.addEventListener('pageshow', watchCoverHero);
+    function closeMenu(menu, restoreFocus = false) {
+      menu.open = false;
+      if (restoreFocus) menu.querySelector('summary')?.focus();
     }
-
-    // Ignore overscroll at either end of the page.
-    const scrollPosition = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      return Math.max(0, Math.min(window.scrollY, max));
-    };
-    let previousY = scrollPosition();
-    let turnY = previousY;
-    let direction = 0;
-    let heroInView = false;
-    const clearAnchorInHero = () => {
-      if (!coverHero) return;
-      const inside = coverHero.getBoundingClientRect().bottom > window.innerHeight * 0.45;
-      if (inside && !heroInView && location.hash) {
-        history.replaceState(history.state, '', location.pathname + location.search);
-      }
-      heroInView = inside;
-    };
-
-    window.addEventListener('scroll', () => {
-      const y = scrollPosition();
-      syncCoverHero();
-      clearAnchorInHero();
-      const nextDirection = Math.sign(y - previousY);
-      if (!nextDirection) return;
-      if (nextDirection !== direction) {
-        turnY = previousY;
-        direction = nextDirection;
-      }
-      previousY = y;
-
-      if (y > 8 && header.hasAttribute('data-intro-hidden')) finishIntro();
-      const keepHeader = coverHero && !header.hasAttribute('data-hero-conceal');
-      if (!keepHeader) {
-        if (y <= header.offsetHeight) {
-          header.removeAttribute('data-scroll-hidden');
-        } else if (Math.abs(y - turnY) >= 12) {
-          header.toggleAttribute('data-scroll-hidden', direction > 0);
+    for (const menu of menus) {
+      menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open) {
+          event.preventDefault();
+          closeMenu(menu, true);
         }
+      });
+      menu.addEventListener('click', event => {
+        if (event.target.closest('a')) closeMenu(menu);
+      });
+    }
+    document.addEventListener('click', event => {
+      for (const menu of menus) {
+        if (menu.open && !menu.contains(event.target)) closeMenu(menu);
       }
-    }, { passive: true });
+    });
+    updateSections();
+    window.addEventListener('hashchange', updateSections);
+
+    function setupHomeHeader() {
+      const hero = document.querySelector('.home-hero');
+      if (!hero) return;
+      header.classList.add('site-header--over-hero');
+      let previous = Math.max(0, window.scrollY);
+      let turningPoint = previous;
+      let direction = 0;
+      function updateHero() {
+        header.toggleAttribute('data-over-home-hero', hero.getBoundingClientRect().bottom > header.offsetHeight);
+      }
+      updateHero();
+      window.addEventListener('resize', updateHero);
+      window.addEventListener('scroll', () => {
+        updateHero();
+        const top = Math.max(0, window.scrollY);
+        const nextDirection = Math.sign(top - previous);
+        if (!nextDirection) return;
+        if (nextDirection !== direction) turningPoint = previous;
+        direction = nextDirection;
+        previous = top;
+        if (top <= header.offsetHeight) header.removeAttribute('data-scroll-hidden');
+        else if (Math.abs(top - turningPoint) >= 12) header.toggleAttribute('data-scroll-hidden', direction > 0);
+      }, { passive: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupHomeHeader, { once: true });
+    else setupHomeHeader();
   })();
 </script>
 
 <style>
   .header-language { color: inherit; font-weight: 700; white-space: nowrap; }
-  @media (max-width: 1150px) { .header-language { display: none; } }
+
   .site-header { transition: transform .25s ease, opacity .55s ease; }
   .site-header[data-over-home-hero] {
-    background-color: color-mix(in srgb, light-dark(var(--paper), var(--cream)) 50%, transparent);
+    background-color: color-mix(in srgb, light-dark(var(--paper), var(--cream)) 85%, transparent);
   }
-  .site-header--reveal,
   .site-header--over-hero {
     position: fixed;
     inset: 0 0 auto;
     z-index: 30;
   }
-  .site-header--over-hero[data-hero-conceal]:not(:has(.mobile-nav[open], :focus-visible)) {
-    transform: translateY(-100%);
-    pointer-events: none;
+  .site-header:has(~ :global(main) :global(.retreat-hero)) {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
   }
-  .site-header[data-intro-hidden] {
-    opacity: 0;
-    transform: translateY(-.7rem);
-    pointer-events: none;
-  }
-  .site-header[data-scroll-hidden]:not(:has(.mobile-nav[open], :focus-visible)) {
-    transform: translateY(-100%);
-    pointer-events: none;
+  @media (min-width: 1151px) {
+    .site-header[data-scroll-hidden]:not(:has(.header-group[open], :focus-visible)) {
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .site-header { transition: none; }
@@ -230,8 +193,28 @@ const links = [
     .theme-toggle__track::before { transition: transform .28s cubic-bezier(.22, .61, .36, 1); }
     .theme-toggle__sun, .theme-toggle__moon { transition: color .2s ease; }
   }
+
+  .desktop-nav { gap: clamp(1rem, 3.6vw, 3.45rem); margin-inline: auto; }
+  .desktop-nav > a, .header-group summary { font-size: .91rem; font-weight: 700; }
+  .header-group { position: relative; }
+  .header-group summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none; }
+  .header-group summary::-webkit-details-marker { display: none; }
+  .header-group ul { position: absolute; inset: calc(100% + .7rem) auto auto 0; min-inline-size: 14rem;
+    width: max-content; max-inline-size: min(19rem, 90vw); margin: 0; padding: .45rem; list-style: none;
+    background: var(--cream); border: 1px solid var(--line); border-radius: .8rem; box-shadow: 0 12px 28px #142b2524; }
+  .header-group li a { display: flex; min-block-size: 44px; align-items: center; padding: .4rem .65rem; font-size: .9rem; }
+  .site-header [aria-current], .site-header [data-current] { text-decoration: underline; text-decoration-color: var(--terra); text-decoration-thickness: 2px; text-underline-offset: .3em; }
+  .site-header .header-language { display: inline-flex; min-block-size: 44px; min-inline-size: 38px; align-items: center; justify-content: center; }
+  .site-header nav a small { margin-inline-start: .45rem; color: var(--muted); font-size: .72rem; }
   @media (max-width: 1150px) {
-    .theme-toggle { margin-inline-start: auto; }
-    .theme-toggle:not([hidden]) + .mobile-nav { margin-inline-start: 0; }
+    :global(:root:has(.mobile-dock)) { --site-header-height: calc(4rem + env(safe-area-inset-top, 0px)); }
+    .site-header { position: relative; inset: auto; padding-block-start: env(safe-area-inset-top, 0px); }
+    .site-header--over-hero,
+    .site-header:has(~ :global(main) :global(.retreat-hero)) { position: absolute; inset: 0 0 auto; }
+    .site-header .header-inner {
+      min-block-size: calc(4rem - 1px);
+      padding-inline: max(0px, env(safe-area-inset-left) - 1rem) max(0px, env(safe-area-inset-right) - 1rem);
+    }
+    .site-header .theme-toggle { display: none; }
   }
 </style>

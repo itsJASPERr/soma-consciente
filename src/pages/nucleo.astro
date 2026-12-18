@@ -1,20 +1,23 @@
 ---
-import EditorialPhoto from '../components/EditorialPhoto.astro';
-import SiteLayout from '../layouts/SiteLayout.astro';
+import SectionWave from '../components/SectionWave.astro';
+import SomaAulaSymbol from '../components/SomaAulaSymbol.astro';
 import { loadHomepage } from '../lib/home';
 import { mediaUrl } from '../lib/media';
+import { loadAulas } from '../lib/content';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { teamMembers } from '../lib/team';
 import { path } from '../lib/paths';
 
+const aulas = await loadAulas();
 const home = await loadHomepage();
-const landscape = { src: mediaUrl(home.nucleoImage), alt: home.nucleoAlt };
 const emblem = path('/media/soma-original-emblem.png');
 ---
 <SiteLayout
   title="El Núcleo · Cuatro miradas para el bienestar"
   description="Descubrí cómo psicología y presencia, música, movimiento y experiencias con caballos se encuentran en los retiros y las prácticas de SOMA."
   ogTitle="El Núcleo · Donde las prácticas se encuentran"
-  ogImage={landscape.src}
-  ogImageAlt={landscape.alt}
+  ogImage={mediaUrl(home.nucleoImage)}
+  ogImageAlt={home.nucleoAlt}
   openJourney
 >
   <section class="container journey-hero journey-hero--photo">
@@ -27,19 +30,39 @@ const emblem = path('/media/soma-original-emblem.png');
         <a class="btn btn--outline" href={path('/biblioteca/')}>Explorar la Biblioteca <span aria-hidden="true">↗</span></a>
       </div>
     </div>
-    {landscape.src ? (
-      <EditorialPhoto image={landscape} priority>
-        <img class="journey-photo__emblem" src={emblem} alt="Emblema original de SOMA CONSCIENTE" width="520" height="405" />
-      </EditorialPhoto>
-    ) : <img class="journey-emblem" src={emblem} alt="Emblema original de SOMA CONSCIENTE" width="520" height="405" />}
+    <img class="journey-emblem" src={emblem} alt="Emblema original de SOMA CONSCIENTE" width="520" height="405" />
   </section>
-  <section class="container journey-row">
-    <div>
-      <h2>Cuatro miradas, cada una con su lenguaje</h2>
-      <p>La psicología, la música, el movimiento y el vínculo con los caballos aportan formas distintas de acompañar. Las cuatro tienen su lugar en el trabajo compartido.</p>
+  <section class="journey-band">
+    <SectionWave tone="ground" edge="start" shallow />
+    <div class="container journey-band__one core-practices">
+      <div>
+        <h2>Cuatro miradas, cada una con su lenguaje</h2>
+        <p>En un retiro podemos empezar por registrar cómo estamos, explorar el movimiento y compartir una ronda con música. El vínculo con los caballos ofrece otra manera de prestar atención a cómo nos relacionamos. En los círculos online volvemos sobre lo vivido.</p>
+      </div>
+      <ul role="list">
+        {teamMembers.map(member => {
+          const aula = aulas.find(entry => entry.symbol === member.symbol);
+          return (
+            <li><a href={path('/equipo/') + '#' + member.id}>
+              <span class="soma-symbol-badge" data-symbol={member.symbol} aria-hidden="true"><SomaAulaSymbol symbol={member.symbol} /></span>
+              <span>{aula?.name ?? member.practice} <span aria-hidden="true">↗</span></span>
+            </a></li>
+          );
+        })}
+      </ul>
     </div>
-    <div>
-      <a class="journey-link" href={path('/aulas/')}>Conocer las Aulas <span aria-hidden="true">↗</span></a>
-    </div>
+    <SectionWave tone="ground" shallow />
   </section>
+  <div class="container journey-row">
+    <a class="journey-link" href={path('/aulas/')}>Conocer las Aulas <span aria-hidden="true">↗</span></a>
+  </div>
 </SiteLayout>
+
+<style>
+  .core-practices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: center; gap: 1rem 5vw; }
+  .core-practices h2 { font-size: clamp(2rem, 4vw, 3.65rem); }
+  .core-practices ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+  .core-practices a { display: flex; align-items: center; gap: .65rem; min-block-size: 48px; text-decoration: underline; text-underline-offset: .22em; }
+  .core-practices .soma-symbol-badge { --soma-symbol-size: 2.65rem; flex: none; }
+  @media (max-width: 720px) { .core-practices { grid-template-columns: minmax(0, 1fr); } }
+</style>

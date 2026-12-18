@@ -1,14 +1,13 @@
 ---
 import EditorialPhoto from './EditorialPhoto.astro';
+import SectionWave from './SectionWave.astro';
 import OfferingAction from './OfferingAction.astro';
 import SignupDialog from './SignupDialog.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { getOnlineCirclePhoto, loadHomepage } from '../lib/home';
-import { circleOffering as circle, offeringUrl, offerings } from '../lib/offerings';
+import { circleOffering as circle, nextRetreat, offeringUrl, offerings, upcomingRetreatEditions } from '../lib/offerings';
 import { circleCta, retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
-import { urlLocale } from '../lib/locale';
-import { circleUsdMonthly } from '../lib/retreat-requests';
 
 const home = await loadHomepage();
 interface Props {
@@ -16,13 +15,15 @@ interface Props {
 }
 
 const { requestState } = Astro.props;
-const english = urlLocale(Astro.url.pathname) === 'en';
 const community = offerings.find(offer => offer.slug === 'grupo-whatsapp');
 const circlePhoto = getOnlineCirclePhoto(home);
 const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
 const showDialog = requestsEnabled && (circle || (community && !offeringUrl(community)));
 const contactUrl = circle ? offeringUrl(circle) : undefined;
 const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : undefined;
+const retreatDatesHref = nextRetreat
+  ? nextRetreat.href + (upcomingRetreatEditions.length > 1 ? '#otras-fechas' : '')
+  : '/encuentros/#proximas-fechas';
 ---
 <SiteLayout
   title="Círculo de integración online"
@@ -45,8 +46,7 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
         <h1 id="circulo-title">{circle.title}</h1>
         <p class="journey-lead">{circle.description}</p>
         {circle.when && <p class="circle-frequency">{circle.when}</p>}
-        {circle.details && <p>{english ? 'USD ' + circleUsdMonthly + ' per month (estimate)' : circle.details}</p>}
-        {english && circle.details && <p>SOMA confirms the final price before you pay.</p>}
+        {circle.context && <p class="circle-context">{circle.context}</p>}
         <div class="offering__action">
           {requestsEnabled ? (
             <button class="btn circle-request-button" type="button" hidden
@@ -55,29 +55,30 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
             >{circle.action} <span aria-hidden="true">↗</span></button>
           ) : <OfferingAction offer={circle} requestsEnabled={false} showArrow />}
         </div>
+        <a class="journey-link" href={path(retreatDatesHref)}
+          {...retreatCta('listing', 'integration_page', nextRetreat?.pageSlug)}>Ver fechas del retiro <span aria-hidden="true">↗</span></a>
+        {community && <a class="journey-link" href={'#' + community.slug}>Ir a la comunidad gratuita <span aria-hidden="true">↓</span></a>}
       </div>
       <EditorialPhoto image={circlePhoto} class="journey-photo--circle" priority />
     </article>
   ) : (
     <section class="container journey-hero"><h1>Integración online</h1></section>
   )}
-  {circle?.context && (
-    <div class="container journey-row">
-      <p>{circle.context}</p>
-      <a class="journey-link" href={path('/encuentros/#encuentro-enero')} {...retreatCta('listing', 'integration_page')}>Ver fechas del retiro <span aria-hidden="true">↗</span></a>
-    </div>
-  )}
   {community && (
-    <section id={community.slug} class="offering journey-band" aria-labelledby="grupo-title">
-      <div class="container journey-row">
-        <div>
-          <h2 id="grupo-title">Comunidad gratuita de WhatsApp</h2>
-          <p>{community.description}</p>
+    <section id={community.slug} class="offering circle-community" aria-labelledby="grupo-title">
+      <SectionWave tone="ground" shallow />
+      <div class="circle-community__surface">
+        <div class="container journey-row">
+          <div>
+            <h2 id="grupo-title">Comunidad gratuita de WhatsApp</h2>
+            <p>{community.description}</p>
+          </div>
+          <div class="offering__action">
+            <OfferingAction offer={community} requestsEnabled={requestsEnabled} class="btn" showArrow />
+            {!offeringUrl(community) && requestsEnabled && community.followUp && <p>{community.followUp}</p>}
+          </div>
         </div>
-        <div class="offering__action">
-          <OfferingAction offer={community} requestsEnabled={requestsEnabled} class="btn btn--light" showArrow />
-          {!offeringUrl(community) && requestsEnabled && community.followUp && <p>{community.followUp}</p>}
-        </div>
+        <SectionWave meetsFooter />
       </div>
     </section>
   )}
@@ -97,4 +98,10 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
     border-block: 1px solid var(--journey-rule);
     color: var(--pine-dark);
   }
+  .circle-context { max-inline-size: 50ch; }
+  .circle-community { --section-ground: var(--surface-sage); }
+  .circle-community__surface { background: var(--surface-sage); }
+  .circle-community .journey-row { border-block-start: 0; }
+  .circle-community h2 { color: var(--pine-dark); }
+  .journey-link { margin-block-start: .5rem; }
 </style>

@@ -2,8 +2,12 @@
 import { Icon } from 'astro-icon/components';
 import Brand from './Brand.astro';
 import { yaninaWhatsApp } from '../lib/offerings';
+import { navigation } from '../lib/navigation';
+import { urlLocale } from '../lib/locale';
 import { path } from '../lib/paths';
 import { somaInstagram } from '../lib/site-identity';
+
+const links = navigation(urlLocale(Astro.url.pathname) ?? 'es');
 
 ---
 <footer class="site-footer">
@@ -25,9 +29,7 @@ import { somaInstagram } from '../lib/site-identity';
       </nav>
     </div>
     <nav class="footer-links" aria-label="Enlaces del pie de página">
-      <a href={path('/encuentros/')}>Encuentros</a>
-      <a href={path('/nucleo/')}>El Núcleo</a>
-      <a href={path('/biblioteca/')}>Biblioteca gratuita</a>
+      {links.map(link => <a href={path(link.href)}>{link.label}</a>)}
     </nav>
     <div class="footer-note">
       <span>Con presencia, respeto y curiosidad.</span>
@@ -40,13 +42,6 @@ import { somaInstagram } from '../lib/site-identity';
       <a href={path('/politica-de-privacidad/')}>Política de privacidad</a>
       <a href={path('/terminos-y-condiciones/')}>Términos y condiciones</a>
     </nav>
-    <a
-      class="footer-admin-link"
-      href="https://app.pagescms.org/itsJASPERr/soma-consciente/main"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Administrar contenido en Pages CMS (abre en una pestaña nueva)"
-    >Administrar contenido ↗</a>
   </div>
 </footer>
 <style>
@@ -79,17 +74,12 @@ import { somaInstagram } from '../lib/site-identity';
     gap: .3rem 1.3rem;
   }
   .footer-bottom small { font-size: inherit; }
-  .footer-legal a, .footer-admin-link {
+  .footer-legal a {
     display: inline-flex;
     align-items: center;
     min-block-size: 2rem;
   }
-  .footer-admin-link {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    white-space: nowrap;
-  }
-  .footer-social a:hover, .footer-legal a:hover, .footer-admin-link:hover {
+  .footer-social a:hover, .footer-legal a:hover {
     color: var(--pine);
     text-decoration: underline;
     text-underline-offset: 3px;

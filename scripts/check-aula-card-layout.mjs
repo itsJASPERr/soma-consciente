@@ -25,7 +25,7 @@ const availableAulas = expectedAulas.filter(aula => !aula.upcoming);
 const upcomingAulas = expectedAulas.filter(aula => aula.upcoming);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Spawn Astro directly so cleanup can terminate the server itself.
-const server=spawn('./node_modules/.bin/astro',['preview','--host','127.0.0.1','--port','4321'],{
+const server=spawn(process.execPath,['./node_modules/astro/bin/astro.mjs','preview','--host','127.0.0.1','--port','4321'],{
   stdio:['ignore','pipe','pipe'],env:process.env
 });
 let serverOutput='';
@@ -62,8 +62,16 @@ try {
       const resp=await page.goto(ROOT+route,{waitUntil:'domcontentloaded',timeout:10000});
       if(!resp?.ok()){failures.push(width+' '+route+' returned '+resp?.status());continue;}
       await page.waitForLoadState('load',{timeout:4500}).catch(()=>{});
-      const directoryLink = page.locator('.site-header nav a[href="/aulas/"], .site-footer nav a[href="/aulas/"]');
-      if (await directoryLink.count()) failures.push(width+'px '+route+': site navigation still links to the Aula directory');
+      const directoryLinks = page.locator('.site-header nav a[href="/aulas/"], #mobile-site-menu nav a[href="/aulas/"]');
+      const directoryLabels = await directoryLinks.evaluateAll(links => links.map(link => {
+        const label = link.cloneNode(true);
+        label.querySelectorAll('[aria-hidden="true"]').forEach(decoration => decoration.remove());
+        return label.textContent;
+      }));
+      const expectedLabel = availableAulas.length ? 'Aulas' : 'Aulas En preparación';
+      if (directoryLabels.length !== 2 || directoryLabels.some(label => label.trim().replace(/\s+/g, ' ') !== expectedLabel)) {
+        failures.push(width+'px '+route+': Aula directory link or release label is missing from the desktop or mobile menu');
+      }
       if (route === '/') {
         const program = page.locator('#metodologia');
         if (await page.locator('.aula-card').count()) failures.push(width+'px /: homepage shows Aula cards');
@@ -99,7 +107,7 @@ try {
                 Math.abs((logoBounds.left + logoBounds.right) - (shapeBounds.left + shapeBounds.right)) > 2 ||
                 Math.abs((logoBounds.top + logoBounds.bottom) - (shapeBounds.top + shapeBounds.bottom)) > 2 ||
                 logo.closest('.program-preview__window')) {
-              problems.push('SOMA logo must be centered on the landscape and outside its crop');
+              problems.push('SOMA logo must be centered within the emblem composition');
             }
           }
           return problems;
@@ -128,9 +136,10 @@ try {
         }
         for (const [index, item] of upcoming.entries()) {
           const title = item.querySelector('h2')?.textContent.trim();
-          const isDisabled = item.getAttribute('role') === 'link' && item.getAttribute('aria-disabled') === 'true';
-          if (title !== upcomingAulas[index]?.name || !isDisabled || item.hasAttribute('href') ||
-              item.tabIndex >= 0 || item.querySelector('a, button') || getComputedStyle(item).filter !== 'grayscale(1)') {
+          const status = item.querySelector('p')?.textContent.trim();
+          if (title !== upcomingAulas[index]?.name || status !== 'En preparación' ||
+              item.getAttribute('role') === 'link' || item.hasAttribute('href') ||
+              item.tabIndex >= 0 || item.querySelector('a, button')) {
             problems.push('Upcoming Aula has invalid name or interactive state: '+title);
           }
           if (item.scrollWidth > item.clientWidth + 2) problems.push('Upcoming Aula overflows: '+title);

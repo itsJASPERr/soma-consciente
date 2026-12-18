@@ -30,8 +30,6 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 .brand__symbol { flex: 0 0 auto; }
 .brand__type { min-width: 0; }
 .header-inner { min-width: 0; }
-.site-header .mobile-nav { z-index: 50; }
-.mobile-nav nav { max-height: min(75dvh, 600px, calc(100dvh - var(--site-header-height))); overflow-y: auto; }
 .lesson-pager, .section-head { min-width: 0; }
 .lesson-pager a, .lesson-pager strong { overflow-wrap: anywhere; }
 .lesson-video, .lesson-video-file, .lesson-block audio { max-width: 100%; }
@@ -43,10 +41,8 @@ h1, h2, h3, p { overflow-wrap: break-word; }
    * display:none and causing the header to exceed the phone viewport. */
   .site-header .desktop-nav,
   .site-header .header-cta { display: none; }
-  .site-header .mobile-nav { display: block; flex: 0 0 auto; margin-left: auto; }
   .site-header .header-inner { gap: 16px; }
   .site-header .brand { min-width: 0; max-width: calc(100% - 100px); }
-  .mobile-nav summary { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 }
 
 @media (max-width: 900px) {
@@ -76,17 +72,6 @@ h1, h2, h3, p { overflow-wrap: break-word; }
   .site-header .brand__symbol { width: 44px; height: 44px; }
   .site-header .brand__type strong { font-size: clamp(1.35rem, 6.2vw, 1.8rem); letter-spacing: .025em; }
   .site-header .brand__type small { font-size: .52rem; letter-spacing: .17em; margin-top: 4px; }
-  .site-header .mobile-nav summary {
-    min-height: 44px;
-    padding: 9px 3px;
-    font-size: .9rem;
-  }
-  .site-header .mobile-nav nav {
-    right: 0;
-    top: calc(100% + 6px);
-    width: min(300px, calc(100vw - 36px));
-  }
-  .site-header .mobile-nav nav a { display: block; padding: 12px 13px; min-height: 44px; }
   .hero { padding: 46px 0 50px; }
   .hero .hero-inner { display: grid; grid-template-columns: minmax(0, 1fr); min-height: auto; }
   .hero .hero-copy { min-width: 0; padding: 0; }
@@ -145,9 +130,6 @@ h1, h2, h3, p { overflow-wrap: break-word; }
   .site-header .brand__symbol { width: 38px; height: 38px; }
   .site-header .brand__type strong { font-size: 1.33rem; }
   .site-header .brand__type small { font-size: .46rem; letter-spacing: .135em; }
-  /* The icon remains visible with an accessible aria-label on summary. */
-  .site-header .mobile-nav summary { font-size: 0; width: 46px; justify-content: center; }
-  .site-header .mobile-nav summary svg { width: 24px; height: 24px; }
   .hero h1 { font-size: clamp(2.58rem, 11.2vw, 2.95rem); }
   .hero h1 span { font-size: .78em; }
   .container { width: calc(100% - 30px); }
@@ -162,5 +144,4 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 /* The media layout is constrained per section, never by hiding horizontal overflow on the whole document. */
 @media(max-width:1150px){
   .site-header .header-inner {justify-content:space-between;}
-  .site-header .mobile-nav {margin-left:auto;}
 }

@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { checkWaitlistTracking } from './check-waitlist-tracking.mjs';
+import { nextRetreat, retreatEntryPath, upcomingRetreatEditions } from '../src/lib/offerings.ts';
 
 const HOST='http://127.0.0.1:4321';
 const BASE='';
@@ -31,7 +32,7 @@ const paths=[
  '/aulas/jasper/musica-medicina/escuchar/que-es-la-musica/'
 ];
 const widths=[320,375,480,768,1024,1440];
-const server=spawn('./node_modules/.bin/astro',['preview','--host','127.0.0.1','--port','4321'],{stdio:['ignore','pipe','pipe'],env:process.env});
+const server=spawn(process.execPath,['./node_modules/astro/bin/astro.mjs','preview','--host','127.0.0.1','--port','4321'],{stdio:['ignore','pipe','pipe'],env:process.env});
 let output='';
 for(const stream of [server.stdout,server.stderr]) stream.on('data',d=>{output+=String(d).slice(-4000);});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -68,7 +69,7 @@ try{
         const items=[];
         const interesting=[
           '.site-header .brand',
-          '.site-header .mobile-nav summary',
+          '.mobile-dock [data-mobile-menu-open]',
           '.home-hero h1','.home-calendar h3','.home-calendar .journey-link',
           '.theme-toggle','.program-preview__themes li','.home-library h3',
           '.journey-hero h1','.journey-row h2','.journey-resource-list a',
@@ -96,7 +97,11 @@ try{
         }
         const homeHero = document.querySelector('.home-hero');
         if (homeHero && homeHero.getBoundingClientRect().height < window.innerHeight - 1) {
-          problems.push('homepage hero is shorter than the viewport');
+          problems.push('homepage hero does not fill the first viewport');
+        }
+        const heroAction = homeHero?.querySelector('.home-hero__action');
+        if (heroAction && heroAction.getBoundingClientRect().bottom > window.innerHeight + 1) {
+          problems.push('homepage hero action is below the first viewport');
         }
         const feature = document.querySelector('.participation-feature');
         if (feature && viewport <= 680) {
@@ -106,16 +111,18 @@ try{
             problems.push('the January date, venue, included circles and CTA must appear before the photo on mobile');
           }
         }
-        const menu=document.querySelector('.site-header .mobile-nav summary');
+        const menu=document.querySelector('[data-mobile-menu-open]');
         const brand=document.querySelector('.site-header .brand');
-        const cta=document.querySelector('.site-header .header-cta');
-        const menuVisible=menu&&getComputedStyle(menu).display!=='none'&&
-          getComputedStyle(menu.closest('.mobile-nav')).display!=='none';
+        const language=document.querySelector('.site-header .header-language');
+        const menuVisible=menu&&menu.getBoundingClientRect().width>0;
         if(viewport<=1150){
           if(!menuVisible) problems.push('mobile menu is hidden');
-          if(cta&&getComputedStyle(cta).display!=='none') problems.push('desktop CTA visible on mobile');
-          if(menuVisible&&brand&&brand.getBoundingClientRect().right>menu.getBoundingClientRect().left-2)
-            problems.push('header brand/menu collision');
+          if (!language || !language.getBoundingClientRect().width) problems.push('language switch is hidden');
+          if(menuVisible&&brand&&language&&brand.getBoundingClientRect().right>language.getBoundingClientRect().left-2)
+            problems.push('header brand/language collision');
+          if(menuVisible && menu.getBoundingClientRect().height < 44) problems.push('mobile menu target is too short');
+        } else if (menuVisible) {
+          problems.push('mobile menu is visible on desktop');
         }
         const rootWidth=document.documentElement.scrollWidth;
         const bodyWidth=document.body.scrollWidth;
@@ -136,14 +143,15 @@ try{
     }
     if(width<=1150){
       await page.goto(HOST+BASE+'/',{waitUntil:'load'});
-      const menu = page.locator('.mobile-nav summary');
-      await menu.evaluate(summary => summary.click());
-      const nav=page.locator('.mobile-nav nav');
-      if(!await nav.isVisible()) errors.push(width+' hamburger menu does not open');
-      const bounds=await nav.boundingBox();
-      if(bounds && (bounds.x < -2 || bounds.x+bounds.width > width+2))
-        errors.push(width+' menu off screen: '+JSON.stringify(bounds));
-      await menu.evaluate(summary => summary.click());
+      const menu = page.locator('[data-mobile-menu-open]');
+      const dialog = page.locator('#mobile-site-menu');
+      await menu.press('Enter');
+      assert.ok(await dialog.evaluate(element => element.matches(':modal')), 'mobile menu opens as a modal');
+      const bounds = await dialog.boundingBox();
+      assert.ok(bounds && bounds.x < 2 && bounds.y < 2 && bounds.width >= width - 2 && bounds.height >= 898, 'mobile menu fills the viewport');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.hasAttribute('data-mobile-menu-open'));
     }
     console.log('Checked '+width+'px across '+paths.length+' pages');
   }
@@ -158,7 +166,7 @@ try{
         const style = getComputedStyle(header);
         return visible
           ? Math.abs(bounds.top) < 1 && style.opacity === '1'
-          : bounds.bottom <= 1 && style.pointerEvents === 'none';
+          : bounds.bottom <= 1;
       }, visible);
       const waitForHeaderSurface = translucent => page.waitForFunction(translucent => {
         const header = document.querySelector('.site-header');
@@ -167,10 +175,9 @@ try{
         context.fillStyle = getComputedStyle(header).backgroundColor;
         context.fillRect(0, 0, 1, 1);
         const alpha = context.getImageData(0, 0, 1, 1).data[3];
-        return translucent ? Math.abs(alpha - 128) <= 1 : alpha >= 244;
+        return translucent ? Math.abs(alpha - 217) <= 1 : alpha >= 244;
       }, translucent);
       const retreatPage = pathname === '/encuentros/retiro-enero-2027/';
-      const heroSelector = retreatPage ? '.retreat-hero' : '.home-hero';
       if (!retreatPage) {
         await scrollTo(0);
         await waitForHeader(true);
@@ -183,41 +190,88 @@ try{
         assert.equal(clickable, true, 'homepage header is clickable without scrolling');
         await scrollTo(380);
         await waitForHeader(false);
-        await scrollTo(48);
+        await scrollTo(width === 375 ? 0 : 48);
         await waitForHeader(true);
         await waitForHeaderSurface(true);
       } else {
-        await scrollTo(32);
-        await waitForHeader(false);
-        const heroEnd = await page.locator(heroSelector).evaluate(hero => window.scrollY + hero.getBoundingClientRect().bottom);
-        const revealAt = await page.locator(heroSelector).evaluate(hero => {
-          const end = window.scrollY + hero.getBoundingClientRect().bottom;
-          return Math.ceil(end - window.innerHeight * 0.85 + 32);
-        });
-        await scrollTo(revealAt);
+        await scrollTo(0);
         await waitForHeader(true);
-        await scrollTo(heroEnd + 80);
-        await waitForHeader(true);
-        await scrollTo(heroEnd + 220);
-        await waitForHeader(true);
-        await scrollTo(24);
-        await waitForHeader(false);
+        await waitForHeaderSurface(false);
+        const date = await page.locator('.retreat-hero__date').boundingBox();
+        const action = await page.locator('.retreat-hero .retreat-button').boundingBox();
+        const film = await page.locator('.retreat-hero video').boundingBox();
+        assert.ok(film && film.y <= 1 && film.height >= 899, 'retreat video fills the first viewport');
+        assert.ok(date && date.y >= 0 && date.y + date.height < 900, 'retreat date appears in the first viewport');
+        assert.ok(action && action.y + action.height < 900, 'retreat action appears in the first viewport');
+        await scrollTo(380);
+        await waitForHeader(width !== 375);
       }
 
       if (width === 375) {
-        const menu = page.locator('.mobile-nav summary');
-        await menu.evaluate(summary => summary.click());
-        assert.equal(await menu.evaluate(summary => summary.parentElement.open), true);
-        await waitForHeader(true);
-        await menu.evaluate(summary => summary.click());
-        await waitForHeader(!retreatPage);
+        const menu = page.locator('[data-mobile-menu-open]');
+        const bounds = await menu.boundingBox();
+        assert.ok(bounds && bounds.y >= 830 && bounds.y + bounds.height <= 900, 'mobile navigation stays at the bottom while scrolling');
+        await menu.click();
+        await page.locator('[data-mobile-menu-close]').click();
+        await page.locator('#mobile-site-menu').waitFor({ state: 'hidden' });
       }
 
       await scrollTo(0);
-      await waitForHeader(!retreatPage);
+      await waitForHeader(true);
     }
   }
   console.log('Checked header scroll behavior on mobile and desktop');
+
+  const checkHeroVolume = async (selector) => {
+    const hero = page.locator(selector);
+    const video = hero.locator('video');
+    await page.waitForFunction(selector => document.querySelector(selector + ' video').dataset.filmReady === 'true', selector);
+    await video.evaluate(media => media.pause());
+    assert.equal(await video.evaluate(media => media.muted && media.volume === 0.6), true);
+    await hero.locator('.retreat-reel__volume button').click();
+    assert.equal(await video.evaluate(media => !media.muted && media.volume === 0.6), true);
+  };
+  const checkCenteredActions = async (selector) => {
+    const offset = await page.locator(selector).evaluate(group => {
+      const actions = Array.from(group.querySelectorAll(':scope > a, :scope > button'), action => action.getBoundingClientRect());
+      const left = Math.min(...actions.map(action => action.left));
+      const right = Math.max(...actions.map(action => action.right));
+      const hero = group.closest('.home-hero, .retreat-hero').getBoundingClientRect();
+      return Math.abs((left + right - hero.left - hero.right) / 2);
+    });
+    assert.ok(offset <= 2, selector + ' actions should be centered');
+  };
+  for (const [width, height] of [[320, 570], [390, 844], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    for (const locale of ['es', 'en']) {
+      await page.goto(HOST + '/' + locale + '/encuentros/retiro-enero-2027/');
+      const dock = page.locator('body > .mobile-dock');
+      const dockBounds = await dock.boundingBox();
+      const retreatControls = ['.retreat-hero .retreat-button', '.retreat-hero .retreat-reel__pause', '.retreat-hero .retreat-reel__volume button'];
+      for (const selector of retreatControls) {
+        const control = page.locator(selector);
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < dockBounds.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
+        await control.click({ trial: true });
+      }
+      assert.match(await page.locator('.retreat-hero video source').getAttribute('src'), /retiro-soma-enero-2027\.mp4$/);
+      await checkCenteredActions('.retreat-hero .journey-actions');
+      await checkHeroVolume('.retreat-hero');
+      await page.goto(HOST + '/' + locale + '/');
+      const heroFilm = page.locator('.home-hero video');
+      assert.match(await heroFilm.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
+      assert.equal(await heroFilm.evaluate(video => video.muted && video.loop), true);
+      const homeDock = await dock.boundingBox();
+      for (const selector of ['.home-hero__action', '.home-hero__dates', '.home-hero .retreat-reel__pause', '.home-hero .retreat-reel__volume button']) {
+        const control = page.locator(selector);
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < homeDock.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
+        await control.click({ trial: true });
+      }
+      await checkCenteredActions('.home-hero__actions');
+      await checkHeroVolume('.home-hero');
+    }
+  }
 
   for (const width of [1151, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -236,9 +290,86 @@ try{
   }
   console.log('Checked desktop horizontal scroll in both languages');
 
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const locale of ['es', 'en']) {
+      const homePath = '/' + locale + '/';
+      const retreatPath = '/' + locale + retreatEntryPath;
+      const navName = locale === 'es' ? 'Encuentros' : 'Retreats';
+      const datesName = locale === 'es' ? 'Otras fechas' : 'Other dates';
+      const backName = locale === 'es' ? 'Volver al retiro' : 'Back to the retreat';
+      const currentName = locale === 'es' ? 'Edición que estás viendo' : 'Current edition';
+      await page.goto(HOST + homePath);
+      await checkCenteredActions('.home-hero__actions');
+      if (width < 1151) {
+        await page.locator('[data-mobile-menu-open]').click();
+        const menu = page.locator('#mobile-site-menu');
+        const menuLink = menu.locator('.mobile-menu__primary').getByRole('link', { name: navName, exact: true });
+        assert.equal(await menuLink.getAttribute('href'), retreatPath);
+        await menuLink.click();
+        await page.waitForURL(HOST + retreatPath);
+        await menu.waitFor({ state: 'hidden' });
+        await page.goto(HOST + homePath);
+      }
+      const nav = page.locator(width < 1151 ? 'body > .mobile-dock' : '.desktop-nav');
+      const navLink = nav.getByRole('link', { name: navName, exact: true });
+      assert.equal(await navLink.getAttribute('href'), retreatPath);
+      await navLink.click();
+      await page.waitForURL(HOST + retreatPath);
+      if (!nextRetreat) continue;
+      await page.locator('.retreat-hero').waitFor();
+      assert.equal(await navLink.getAttribute('aria-current'), 'page');
+      await checkCenteredActions('.retreat-hero .journey-actions');
+      for (const [action, next] of [
+        ['.retreat-hero .journey-actions', '#cronograma'],
+        ['#cronograma .retreat-next-action', '#impresiones'],
+        ['#impresiones .retreat-next-action', '#equipo'],
+        ['#equipo .retreat-team__action', '#inversion'],
+        ['#inversion .retreat-next-action', '#participar'],
+      ]) {
+        const link = page.locator(action).getByRole('link');
+        assert.equal(await link.count(), 1);
+        assert.equal(await link.getAttribute('href'), next);
+        await link.click();
+        await page.waitForURL(HOST + retreatPath + next);
+        await page.locator(next + ':target').waitFor();
+      }
+      const alternateEdition = upcomingRetreatEditions.at(1);
+      if (!alternateEdition) {
+        assert.equal(await page.locator('.retreat-join__dates, #otras-fechas').count(), 0);
+        continue;
+      }
+      const otherDates = page.locator('#participar').getByRole('link', { name: datesName, exact: true });
+      await otherDates.click();
+      await page.waitForURL(HOST + retreatPath + '#otras-fechas');
+      const dates = page.locator('#otras-fechas:target');
+      await dates.getByRole('heading', { name: datesName, exact: true }).waitFor();
+      assert.equal(await dates.locator('[aria-current="true"]').getByText(currentName, { exact: true }).count(), 1);
+      await dates.getByRole('link', { name: backName }).click();
+      await page.waitForURL(HOST + retreatPath + '#retiro');
+      await otherDates.click();
+      await page.waitForURL(HOST + retreatPath + '#otras-fechas');
+      const alternatePath = '/' + locale + alternateEdition.href;
+      await dates.locator('a[href="' + alternatePath + '"]').click();
+      await page.waitForURL(HOST + alternatePath);
+      assert.equal(await navLink.getAttribute('aria-current'), 'location');
+      const booking = page.locator('#participar button[data-offering-signup]');
+      if (await booking.count()) {
+        assert.equal(await booking.getAttribute('data-offering-signup'), alternateEdition.slug);
+        await booking.click();
+        await page.waitForURL(HOST + alternatePath + 'solicitud/');
+        await page.locator('#program-launch-dialog[open]').waitFor();
+      } else {
+        assert.equal(await page.locator('#participar a[href^="https://wa.me/"]').count(), 1);
+      }
+    }
+  }
+  console.log('Checked centered hero actions, sequential retreat links, edition selection and booking in both languages');
+
   await page.setViewportSize({width:375,height:900});
   await page.goto(HOST+BASE+'/');
-  const themeToggle = page.getByRole('switch', { name: 'Modo oscuro' });
+  const openMobileMenu = () => page.locator('[data-mobile-menu-open]').click();
+  const themeToggle = page.locator('#mobile-site-menu').getByRole('switch', { name: 'Modo oscuro' });
   const waitForDarkMode = checked => page.waitForFunction(checked => (
     document.querySelector('[data-theme-toggle]')?.getAttribute('aria-checked') === String(checked)
   ), checked);
@@ -247,6 +378,7 @@ try{
   await chromeTheme.send('Emulation.setAutoDarkModeOverride', { enabled: true });
   await waitForDarkMode(true);
   const darkBackground = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
+  await openMobileMenu();
   await themeToggle.press('Space');
   await waitForDarkMode(false);
   const lightBackground = await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
@@ -255,10 +387,12 @@ try{
   assert.deepEqual(lightScheme.split(' ').sort(), ['light', 'only']);
   assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'only light');
   assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#f7f1e8');
+  await page.locator('[data-mobile-menu-close]').click();
   await page.goto(HOST + BASE + '/biblioteca/');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'only light');
   assert.equal(await page.locator('.site-header').evaluate(header => getComputedStyle(header).backgroundColor), 'rgb(247, 241, 232)');
+  await openMobileMenu();
   await themeToggle.click();
   await waitForDarkMode(true);
   await page.reload();
@@ -284,13 +418,42 @@ try{
       && getComputedStyle(image).objectFit === 'contain'
       && imageBounds.left > holderBounds.left && imageBounds.top > holderBounds.top
       && imageBounds.right < holderBounds.right && imageBounds.bottom < holderBounds.bottom;
-  }), 'The original SOMA logo fits inside its frame outside the landscape crop');
+  }), 'The original SOMA logo fits inside its frame');
   const homeLibrary = page.locator('.home-library');
   assert.equal(await homeLibrary.locator('img').count(), 1);
   await homeLibrary.getByRole('link', { name: /Una pausa de presencia/ }).waitFor();
-  await page.getByRole('link', { name: 'Bajar a nuestros valores' }).click();
-  await page.waitForURL('**/#nuestros-valores');
-  assert.equal(await page.locator('.home-hero a[href="#proximos-encuentros"]').count(), 0);
+  await page.getByRole('link', { name: 'Empezar el recorrido' }).click();
+  await page.waitForURL('**/#recorrido');
+  await page.getByRole('heading', { name: 'Hacé una pausa.' }).waitFor();
+  const gesture = page.locator('[data-soma-gesture]').filter({ hasText: 'Escuchar' });
+  const recall = page.locator('[data-soma-recall]');
+  assert.equal(await recall.isVisible(), false);
+  await gesture.locator('summary').click();
+  await recall.waitFor();
+  assert.equal(
+    await recall.locator('[data-soma-recall-text]').textContent(),
+    await gesture.locator('[data-soma-gesture-text]').textContent(),
+  );
+  await gesture.locator('summary').click();
+  await recall.waitFor({ state: 'hidden' });
+  const homeEvents = page.locator('.home-hero').getByRole('link', { name: 'Ver próximas fechas' });
+  await homeEvents.click();
+  await page.waitForURL('**/#proximos-encuentros');
+  await page.locator('.home-calendar').getByRole('heading', { name: 'Próximas fechas' }).waitFor();
+  const facilitatorLinks = page.locator('.program-preview__themes a');
+  assert.equal(await facilitatorLinks.count(), 4);
+  const profiles = await facilitatorLinks.evaluateAll(links => links.map(link => ({
+    href: link.getAttribute('href'),
+    height: link.getBoundingClientRect().height,
+  })));
+  assert.deepEqual(profiles.map(profile => profile.href), [
+    '/equipo/#nicole', '/equipo/#jasper', '/equipo/#yanina', '/equipo/#nico-pacha',
+  ]);
+  assert(profiles.every(profile => profile.height >= 44), 'Facilitator links have a 44px target');
+  await facilitatorLinks.last().click();
+  await page.waitForURL('**/equipo/#nico-pacha');
+  await page.locator('article#nico-pacha').waitFor();
+  await page.goto(HOST+BASE+'/');
   const hasUmami = (await page.locator('script[data-website-id]').count()) === 1;
   const januaryEdition = 'retiro-enero-2027';
   const februaryEdition = 'retiro-febrero-2027';
@@ -304,10 +467,10 @@ try{
     assert.equal(await link.getAttribute('data-umami-event-retreat_edition'), hasUmami && edition ? edition : null);
   };
   const verifyHeaderCta = async () => {
-    const cta = page.locator('.header-cta');
-    assert.equal((await cta.textContent()).trim(), 'Ver encuentros ↗');
-    assert.equal(await cta.getAttribute('href'), '/encuentros/');
-    await verifyRetreatCta(cta, 'listing', 'site_header');
+    const cta = page.locator('.desktop-nav > a').filter({ hasText: /^Encuentros$/ });
+    assert.equal(await cta.count(), 1);
+    assert.equal(await cta.getAttribute('href'), retreatEntryPath);
+    await verifyRetreatCta(cta, nextRetreat ? 'details' : 'listing', 'site_header', nextRetreat?.pageSlug);
   };
   const homeCalendar = page.locator('.home-calendar');
   await verifyHeaderCta();
@@ -325,44 +488,60 @@ try{
   await homeDetails.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/');
   const retreatHero = page.locator('.retreat-hero');
-  const scheduleLink = retreatHero.getByRole('link', { name: 'Ver el cronograma' });
-  await verifyRetreatCta(scheduleLink, 'schedule', 'retreat_hero', januaryEdition);
   await verifyHeaderCta();
   assert.equal(await page.locator('[data-retreat-pricing]').count(), hasUmami ? 1 : 0);
-  await scheduleLink.click();
+  const schedule = retreatHero.getByRole('link', { name: 'Ver el cronograma' });
+  await verifyRetreatCta(schedule, 'schedule', 'retreat_hero', januaryEdition);
+  await schedule.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/#cronograma');
   await page.locator('#cronograma:target').waitFor();
   await page.waitForFunction(() => {
-    const headerHeight = document.querySelector('.site-header').offsetHeight;
+    const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart);
     const schedule = document.querySelector('#cronograma').getBoundingClientRect();
-    return schedule.top >= headerHeight - 1 && schedule.top <= headerHeight + 16;
+    return Math.abs(schedule.top - offset) <= 2;
   });
-  // The hero video plays on its own, then repeats. Online sessions stay undated.
-  const heroVideo = retreatHero.locator('video');
-  assert.equal(await heroVideo.count(), 1);
-  assert.notEqual(await heroVideo.getAttribute('autoplay'), null);
-  assert.notEqual(await heroVideo.getAttribute('loop'), null);
-  assert.notEqual(await heroVideo.getAttribute('playsinline'), null);
+  const film = retreatHero.locator('video');
+  assert.notEqual(await film.getAttribute('loop'), null);
+  assert.notEqual(await film.getAttribute('playsinline'), null);
+  assert.match(await film.locator('source').getAttribute('src'), /retiro-soma-enero-2027\.mp4$/);
+  await film.evaluate(video => {
+    if (!video.muted) throw new Error('The retreat film should start muted.');
+  });
   assert.equal(await retreatHero.locator('.retreat-reel__pause').count(), 1);
-  assert.equal(await retreatHero.locator('.retreat-reel__volume').count(), 1);
-  assert.equal(await retreatHero.getByText('(23 segundos)').count(), 1);
-  assert.match(await heroVideo.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
   const journey = page.locator('#cronograma');
   assert.equal(await journey.locator('.retreat-day').count(), 2);
-  assert.equal(await journey.locator('time.timeline-event__date').count(), 2);
+  assert.deepEqual(await journey.locator('.timeline-event:has(.retreat-day) > time').evaluateAll(
+    dates => dates.map(date => date.dateTime)
+  ), ['2027-01-23', '2027-01-24']);
+  const circleDates = () => journey.locator('.timeline-event:has(.timeline-card--circle) > time.timeline-event__date')
+    .evaluateAll(dates => dates.map(date => date.dateTime));
+  assert.deepEqual(await circleDates(), ['2027-02-07', '2027-02-21', '2027-03-07', '2027-03-21']);
+  const circleCards = journey.locator('.timeline-card--circle');
+  assert.deepEqual(await circleCards.locator('.timeline-card__day').allTextContents(), ['Tierra', 'Agua', 'Fuego', 'Aire']);
+  for (const [index, [element, facilitator]] of [
+    ['tierra', 'Yanina Noelia Landriel'],
+    ['agua', 'Jasper Meyer'],
+    ['fuego', 'Nico Pacha'],
+    ['aire', 'Nicole Rosignoli Miranda'],
+  ].entries()) {
+    const card = circleCards.nth(index);
+    const image = card.locator('img');
+    assert.equal(await image.getAttribute('src'), '/media/retreat/elementos/' + element + '.webp');
+    await image.scrollIntoViewIfNeeded();
+    assert(await image.evaluate(async photo => {
+      await photo.decode();
+      return photo.naturalWidth > 0;
+    }));
+    const reveal = card.locator('summary');
+    await reveal.press('Enter');
+    assert(await card.getByText(facilitator, { exact: true }).isVisible());
+    await reveal.press('Enter');
+    assert(await card.getByText(facilitator, { exact: true }).isHidden());
+  }
   assert.equal(await journey.getByText('Los horarios se comparten por WhatsApp después de los días presenciales.').count(), 1);
   assert.equal(await page.getByText('Volver a enraizar').count(), 0);
   assert.equal(await page.getByText('Fase 3').count(), 0);
   assert.equal(await page.getByRole('heading', { name: 'Un camino en 3 fases' }).count(), 0);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => {
-    const video = document.querySelector('.retreat-hero video');
-    const pause = document.querySelector('.retreat-hero .retreat-reel__pause');
-    return video?.dataset.filmReady === 'true' && video.paused && !video.hasAttribute('autoplay') && pause?.getAttribute('aria-pressed') === 'true';
-  });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.reload({ waitUntil: 'load' });
   const firstSchedule = journey.locator('.retreat-day__details').first();
   assert.equal(await firstSchedule.getAttribute('open'), null);
   await firstSchedule.locator('summary').click();
@@ -371,6 +550,8 @@ try{
   await firstSchedule.locator('summary').click();
 
   const hasRetreatRequests = (await page.locator('form[data-retreat-edition]').count()) === 1;
+  const timelineAction = journey.locator('.retreat-next-action .retreat-button');
+  assert.equal(await timelineAction.getAttribute('href'), '#impresiones');
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasRetreatRequests);
   const registration = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(registration, 'whatsapp', 'retreat_registration', januaryEdition);
@@ -380,8 +561,8 @@ try{
   if (hasRetreatRequests) {
     const originalViewport = page.viewportSize();
     await page.setViewportSize({ width: 320, height: 570 });
-    const requestButton = retreatHero.getByRole('button', { name: 'Solicitar un lugar' });
-    await verifyRetreatCta(requestButton, 'registration', 'retreat_hero', januaryEdition);
+    const requestButton = page.locator('#participar').getByRole('button', { name: 'Solicitar un lugar' });
+    await verifyRetreatCta(requestButton, 'registration', 'retreat_registration', januaryEdition);
     await requestButton.click();
     const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
     assert.equal(await selectedPayment(dialog), 'undecided');
@@ -420,8 +601,9 @@ try{
   ]) {
     const plan = pricing.getByRole('article', { name: label, exact: true });
     if (!hasRetreatRequests) continue;
-    const cta = plan.getByRole('button', { name: 'Elegir este plan · ' + label, exact: true });
-    await verifyRetreatCta(cta, 'registration', 'retreat_pricing', januaryEdition);
+    const cta = plan.getByRole('link', { name: 'Elegir este plan · ' + label, exact: true });
+    await verifyRetreatCta(cta, 'payment_plan', 'retreat_pricing', januaryEdition);
+    assert.equal(await cta.getAttribute('href'), '#participar');
     assert.equal(await cta.getAttribute('data-umami-event-payment_plan'), hasUmami ? id : null);
     assert.equal(await cta.getAttribute('data-payment-plan'), id);
   }
@@ -440,9 +622,12 @@ try{
       await route.fulfill({ status, json: status === 503 ? { error: 'unavailable' } : { reference, paymentPlan: '2_payments', rebates: ['with_friend', 'own_tent'] } });
     });
 
-    const plan = pricing.getByRole('button', { name: 'Elegir este plan · 2 pagos' });
+    const plan = pricing.getByRole('link', { name: 'Elegir este plan · 2 pagos' });
     const openRequest = async () => {
       await plan.click();
+      await page.waitForURL('**/encuentros/' + januaryEdition + '/#participar');
+      assert.equal(await page.locator('#participar [data-retreat-plan-summary]').innerText(), '2 pagos');
+      await page.locator('#participar').getByRole('button', { name: 'Solicitar un lugar' }).click();
       await page.waitForURL('**' + januaryRequest);
       const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
       assert.equal(await selectedPayment(dialog), '2_payments');
@@ -488,7 +673,7 @@ try{
     assert.deepEqual(await trackerEvents(), expectedEvents);
     await receipt.getByRole('button', { name: 'Cerrar' }).click();
     await receipt.waitFor({ state: 'hidden' });
-    await page.waitForURL('**/encuentros/' + januaryEdition + '/#cronograma');
+    await page.waitForURL('**/encuentros/' + januaryEdition + '/#participar');
 
     await openRequest();
     await receipt.getByText(reference, { exact: true }).waitFor();
@@ -497,14 +682,13 @@ try{
     await receipt.getByText(reference, { exact: true }).waitFor();
     await page.goBack();
     await receipt.waitFor({ state: 'hidden' });
-    await page.waitForURL('**/encuentros/' + januaryEdition + '/#cronograma');
+    await page.waitForURL('**/encuentros/' + januaryEdition + '/#participar');
     await page.unroute(endpoint);
   }
   await page.goto(HOST+BASE+'/encuentros/');
   const encounter = page.locator('article#encuentro-enero');
   const eventCard = encounter.locator('.event-card--featured');
-  const eventPhoto = eventCard.getByRole('img', { name: /caballos en un claro del bosque/ });
-  await eventPhoto.scrollIntoViewIfNeeded();
+  const eventPhoto = encounter.locator('.journey-photo__image').first();
   await eventPhoto.evaluate(image => image.decode());
   const cardDetails = eventCard.getByRole('link', { name: 'Ver programa y precios' });
   await verifyRetreatCta(cardDetails, 'details', 'event_card_details', januaryEdition);
@@ -528,6 +712,9 @@ try{
   if (hasRetreatRequests) assert.equal(februaryRegistrationUrl, februaryRequest);
   await februaryDetails.click();
   await page.waitForURL('**' + februaryPath);
+  assert.match(await page.locator('.retreat-hero video source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
+  assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
+  assert.deepEqual(await circleDates(), ['2027-03-02', '2027-03-16', '2027-03-30', '2027-04-13']);
   const februaryJoin = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(februaryJoin, 'whatsapp', 'retreat_registration', februaryEdition);
   const februaryWhatsapp = new URL(await februaryJoin.getAttribute('href'));
@@ -544,9 +731,13 @@ try{
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
   }
   await page.goto(HOST + BASE + '/encuentros/');
-  await eventCard.getByRole('link', { name: 'Conocer los círculos' }).click();
+  await page.getByRole('link', { name: 'Conocer los círculos', exact: true }).click();
   assert.equal(new URL(page.url()).hash, '#circulos');
-  await verifyRetreatCta(page.getByRole('link', { name: 'Ver fechas del retiro' }), 'listing', 'integration_page');
+  const integrationDates = page.getByRole('link', { name: 'Ver fechas del retiro' });
+  await verifyRetreatCta(integrationDates, 'listing', 'integration_page', nextRetreat?.pageSlug);
+  assert.equal(await integrationDates.getAttribute('href'), nextRetreat
+    ? nextRetreat.href + (upcomingRetreatEditions.length > 1 ? '#otras-fechas' : '')
+    : '/encuentros/#proximas-fechas');
   const hasCircleRequests = (await page.locator('form[data-request-offering="circulos"]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasCircleRequests);
   if (hasCircleRequests) {
@@ -621,11 +812,11 @@ try{
     assert.equal(circleLink.pathname, encounterLink.pathname);
     assert.match(circleLink.searchParams.get('text'), /círculo semanal/);
   }
-  const mobileMenu = page.locator('.mobile-nav');
-  await mobileMenu.locator('summary').click();
-  await mobileMenu.getByRole('link', { name: 'Comunidad', exact: true }).click();
+  const mobileMenu = page.locator('#mobile-site-menu');
+  await openMobileMenu();
+  await mobileMenu.getByRole('link', { name: 'Comunidad de WhatsApp', exact: true }).click();
   await page.waitForURL('**/acompanamiento/#grupo-whatsapp');
-  await mobileMenu.locator('nav').waitFor({ state: 'hidden' });
+  await mobileMenu.waitFor({ state: 'hidden' });
   const groupLink = new URL(await page.getByRole('link', { name: 'Unirme al grupo' }).getAttribute('href'));
   assert.equal(groupLink.origin, 'https://chat.whatsapp.com');
   const teamMembers = [

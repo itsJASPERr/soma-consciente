@@ -16,6 +16,6 @@
   "featured": true,
   "order": 1,
   "published": true,
-  "image": "https://images.unsplash.com/photo-1783255334111-b437fdc95bd2?auto=format&fit=crop&w=1200&q=78",
-  "imageAlt": "Músico tocando un tambor tradicional"
+  "image": "/media/team/tambor-artesanal.webp",
+  "imageAlt": "Tambor artesanal de Jasper"
 }

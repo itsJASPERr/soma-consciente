@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import SectionWave from '../components/SectionWave.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import SomaAulaSymbol from '../components/SomaAulaSymbol.astro';
 import TeamPracticePhoto from '../components/TeamPracticePhoto.astro';
@@ -31,7 +32,7 @@ const heroPhoto = {
         <div class="team-hero__layout">
           <div class="team-hero__copy">
             <p class="team-label">Equipo SOMA</p>
-            <h1 id="team-title">Cuatro miradas, <em>un mismo núcleo.</em></h1>
+            <h1 id="team-title">Quiénes te <em>acompañan en SOMA.</em></h1>
             <p>Somos cuatro personas con recorridos distintos. En SOMA los ponemos en diálogo para acompañar los encuentros presenciales y darle continuidad a lo vivido en los círculos de integración online.</p>
           </div>
           <TeamPracticePhoto photo={heroPhoto} priority />
@@ -59,9 +60,11 @@ const heroPhoto = {
           <div class="team-profile__copy">
             <p class="team-profile__practice">{member.practice}</p>
             <h2 id={member.id + '-name'}>{member.name}</h2>
-            <p>{member.biography}</p>
-            <h3 class="team-label">En SOMA</h3>
             <p>{member.contribution}</p>
+            <details class="team-bio">
+              <summary>Conocé su recorrido</summary>
+              <p>{member.biography}</p>
+            </details>
             <div class="team-profile__contact" role="group" aria-label={'Contacto de ' + member.shortName}>
               <a href={'mailto:' + member.email} aria-label={'Correo electrónico de ' + member.shortName}>
                 <Icon name="iconoir:mail" size={19} aria-hidden="true" /> Correo electrónico
@@ -79,6 +82,7 @@ const heroPhoto = {
 
     {retreat && (
       <section class="team-retreat" aria-labelledby="team-retreat-title">
+        <SectionWave tone="ground" edge="start" />
         <div class="team-container team-retreat__layout">
           <div>
             <h2 id="team-retreat-title">Encontrémonos en Huerta Grande.</h2>
@@ -93,21 +97,27 @@ const heroPhoto = {
             </a>
           </div>
         </div>
+        <SectionWave meetsFooter />
       </section>
     )}
   </div>
 </SiteLayout>
 
 <style>
-  .team-page { overflow: clip; background: light-dark(#f6f1e7, var(--paper)); color: var(--ink); }
+  .team-page {
+    --section-ground: light-dark(#f6f1e7, var(--paper));
+    overflow: clip;
+    background: var(--section-ground);
+    color: var(--ink);
+  }
   .team-container { width: min(1190px, calc(100% - clamp(2rem, 7vw, 6rem))); margin-inline: auto; }
   .team-page :is(h1, h2, h3, p) { margin: 0; }
   .team-page :is(h1, h2) { color: var(--pine-dark); line-height: 1.02; }
   .team-page em { color: var(--journey-clay); }
   .team-page .team-label {
-    color: var(--journey-clay);
-    font: 700 .73rem/1.4 var(--font-body, sans-serif);
-    letter-spacing: .15em;
+    color: light-dark(#8d6a45, #e4c48a);
+    font: 600 .68rem/1.4 var(--font-body, sans-serif);
+    letter-spacing: .22em;
     text-transform: uppercase;
   }
   .team-hero { background: radial-gradient(ellipse at 92% 4%, var(--surface-sand), transparent 55%); }
@@ -219,7 +229,7 @@ const heroPhoto = {
     align-items: center;
     justify-content: space-between;
     gap: 1.2rem;
-    padding-block: clamp(2.3rem, 5.7vw, 4.25rem);
+    padding-block: clamp(1.75rem, 4.5vw, 3.5rem);
   }
   .team-retreat h2 { margin-bottom: .55rem; color: inherit; font-size: clamp(2rem, 4.1vw, 3.4rem); }
   .team-retreat__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem; }
@@ -249,4 +259,7 @@ const heroPhoto = {
     .team-index a:nth-child(even) { border-inline-start: 1px solid var(--line); }
     .team-index a:nth-child(n + 3) { border-top: 1px solid var(--line); }
   }
+  .team-bio summary { cursor: pointer; padding-block: .65rem; font-weight: 700; color: var(--pine-dark); }
+  .team-bio p { max-inline-size: 58ch; }
+  .team-index a { min-block-size: 44px; }
 </style>

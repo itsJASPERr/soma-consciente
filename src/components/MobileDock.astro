@@ -1,0 +1,90 @@
+---
+import { Icon } from 'astro-icon/components';
+import { path } from '../lib/paths';
+import { navigationCurrent, retreatNavTracking } from '../lib/navigation';
+import { retreatEntryPath } from '../lib/offerings';
+
+interface Props {
+  localePath: string;
+  english: boolean;
+  insideMenu?: boolean;
+}
+
+const { localePath, english, insideMenu = false } = Astro.props;
+const shortcuts = [
+  { href: '/', label: english ? 'Home' : 'Inicio', icon: 'home-simple' },
+  { href: retreatEntryPath, label: english ? 'Retreats' : 'Encuentros', icon: 'calendar' },
+  { href: '/biblioteca/', label: english ? 'Library' : 'Biblioteca', icon: 'book' },
+];
+---
+<nav class:list={['mobile-dock', { 'mobile-dock--inside': insideMenu }]}
+  aria-label={english ? 'Quick navigation' : 'Accesos rápidos'}>
+  {shortcuts.map(({ href, label, icon }) => (
+    <a href={path(href)} aria-current={navigationCurrent(href, localePath)}
+      {...(href === retreatEntryPath ? retreatNavTracking : {})}>
+      <span class="mobile-dock__icon"><Icon name={'iconoir:' + icon} size={20} aria-hidden="true"/></span>
+      <span>{label}</span>
+    </a>
+  ))}
+  {insideMenu ? (
+    <button type="button" class="mobile-dock__menu" data-mobile-menu-close
+      aria-label={english ? 'Close the menu' : 'Cerrar el menú'}>
+      <span class="mobile-dock__icon"><Icon name="iconoir:xmark" size={20} aria-hidden="true"/></span>
+      <span>Cerrar</span>
+    </button>
+  ) : (
+    <button type="button" class="mobile-dock__menu" data-mobile-menu-open hidden
+      aria-haspopup="dialog" aria-expanded="false" aria-controls="mobile-site-menu">
+      <span class="mobile-dock__icon"><Icon name="iconoir:menu" size={20} aria-hidden="true"/></span>
+      <span>Menú</span>
+    </button>
+  )}
+</nav>
+
+<style>
+  .mobile-dock { display: none; }
+  @media (max-width: 1150px) {
+    .mobile-dock {
+      position: fixed;
+      z-index: 35;
+      inset: auto 0 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      block-size: var(--mobile-nav-height);
+      padding: .2rem max(.45rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.45rem, env(safe-area-inset-left));
+      background: var(--cream);
+      color: var(--pine-dark);
+      border-block-start: 1px solid var(--line);
+      box-shadow: 0 -4px 20px #162a2012;
+    }
+    .mobile-dock--inside { position: relative; z-index: auto; box-shadow: none; }
+    .mobile-dock :is(a, button) {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: .24rem;
+      min-inline-size: 0;
+      min-block-size: 44px;
+      padding-inline: .1rem;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: 700 .69rem/1.15 var(--font-body);
+      text-align: center;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+    .mobile-dock :is(a, button):focus-visible { outline-offset: -3px; border-radius: .4rem; }
+    .mobile-dock button[hidden] { display: none; }
+    .mobile-dock__icon {
+      display: grid;
+      inline-size: 2.45rem;
+      block-size: 1.75rem;
+      place-items: center;
+      color: inherit;
+      border-radius: 999px;
+    }
+    .mobile-dock [aria-current] .mobile-dock__icon { background: var(--surface-sage); }
+    .mobile-dock .mobile-dock__menu .mobile-dock__icon { background: var(--pine-fill); color: var(--on-pine); }
+  }
+</style>
