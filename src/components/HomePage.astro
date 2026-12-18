@@ -129,7 +129,7 @@ const calendar = [
       </div>
     </section>
   )}
-  <HomeIntegration image={integrationPhoto} followsEncounters={calendar.length > 0} />
+  <HomeIntegration image={integrationPhoto} />
 
   <section class="container home-aulas" id="aulas-en-soma" aria-labelledby="home-aulas-title">
     <div>
@@ -250,6 +250,7 @@ const calendar = [
   :global(main):has(> .home-hero) {
     --home-arrival-surface: light-dark(var(--journey-ground), #3a4d40);
     --home-encounters-surface: light-dark(var(--cream), #202a22);
+    background: var(--journey-ground);
   }
   .home-hero {
     --section-wave-height: clamp(3rem, 8vw, 7rem);
@@ -354,17 +355,31 @@ const calendar = [
     inset: auto 0 0;
   }
   .home-introduction { background: var(--home-arrival-surface); }
-  .home-calendar > :global(.section-wave--start),
-  .home-introduction + :global(.home-integration) > :global(.section-wave--start) {
+  .home-calendar > :global(.section-wave--start) {
     --section-ground: var(--home-arrival-surface);
     background: linear-gradient(var(--home-arrival-surface) 2px, transparent 2px);
-  }
-  .home-calendar > :global(.section-wave--start) {
     --section-wave-height: clamp(2.25rem, 3.5vw, 3rem);
   }
-  .home-calendar + :global(.home-integration) > :global(.section-wave--start) {
-    color: var(--home-encounters-surface);
-    background: linear-gradient(var(--home-encounters-surface) 2px, transparent 2px);
+  .home-introduction + :global(.home-integration) { --home-integration-from: var(--home-arrival-surface); }
+  .home-calendar + :global(.home-integration) { --home-integration-from: var(--home-encounters-surface); }
+  .program-section > :global(.section-wave),
+  :global(.home-integration) > :global(.section-wave) {
+    position: relative;
+    margin-block: 0;
+  }
+  /* Cover the flat join when adjoining backgrounds land on fractional pixels. */
+  .program-section > :global(.section-wave)::after,
+  :global(.home-integration) > :global(.section-wave)::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    block-size: 4px;
+    background: currentColor;
+  }
+  .program-section > :global(.section-wave--start)::after,
+  :global(.home-integration) > :global(.section-wave--start)::after {
+    inset-block: -2px auto;
   }
   .home-values {
     display: flex;

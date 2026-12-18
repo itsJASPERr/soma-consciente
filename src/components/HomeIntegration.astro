@@ -5,10 +5,9 @@ import { path } from '../lib/paths';
 
 interface Props {
   image: { src?: string; alt: string };
-  followsEncounters: boolean;
 }
 
-const { image, followsEncounters } = Astro.props;
+const { image } = Astro.props;
 const gestures = [
   { label: 'Hacer una pausa', detail: 'Antes de pasar a lo siguiente, sentí por un momento el apoyo de tus pies o del asiento.' },
   { label: 'Moverme', detail: 'Si te resulta cómodo, mové suavemente los hombros y prestá atención a cómo se siente.' },
@@ -16,7 +15,7 @@ const gestures = [
 ];
 ---
 <section class="home-integration" id="integracion-en-soma" aria-labelledby="inicio-integracion-title">
-  <SectionWave tone={followsEncounters ? 'cream' : 'ground'} edge="start" shallow />
+  <SectionWave tone="ground" edge="start" shallow />
   <div class="container home-integration__layout">
     <EditorialPhoto image={image} class="home-integration__image" />
     <div class="home-integration__copy">
@@ -40,6 +39,9 @@ const gestures = [
 
 <style>
   .home-integration { background: var(--surface-sage); }
+  .home-integration > :global(.section-wave--start) {
+    --section-ground: var(--home-integration-from);
+  }
   .home-integration__layout {
     display: grid;
     grid-template-columns: minmax(0, .89fr) minmax(0, 1.11fr);
