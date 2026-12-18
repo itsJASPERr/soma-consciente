@@ -62,18 +62,20 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
   )}
   {community && (
     <section id={community.slug} class="offering circle-community" aria-labelledby="grupo-title">
-      <SectionWave tone="ground" edge="start" shallow />
-      <div class="container journey-row">
-        <div>
-          <h2 id="grupo-title">Comunidad gratuita de WhatsApp</h2>
-          <p>{community.description}</p>
+      <SectionWave tone="ground" shallow />
+      <div class="circle-community__surface">
+        <div class="container journey-row">
+          <div>
+            <h2 id="grupo-title">Comunidad gratuita de WhatsApp</h2>
+            <p>{community.description}</p>
+          </div>
+          <div class="offering__action">
+            <OfferingAction offer={community} requestsEnabled={requestsEnabled} class="btn" showArrow />
+            {!offeringUrl(community) && requestsEnabled && community.followUp && <p>{community.followUp}</p>}
+          </div>
         </div>
-        <div class="offering__action">
-          <OfferingAction offer={community} requestsEnabled={requestsEnabled} class="btn" showArrow />
-          {!offeringUrl(community) && requestsEnabled && community.followUp && <p>{community.followUp}</p>}
-        </div>
+        <SectionWave meetsFooter />
       </div>
-      <SectionWave meetsFooter />
     </section>
   )}
   {showDialog && <SignupDialog request={circle ? {
@@ -93,7 +95,9 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
     color: var(--pine-dark);
   }
   .circle-context { max-inline-size: 50ch; }
-  .circle-community { background: var(--surface-sage); }
+  .circle-community { --section-ground: var(--surface-sage); }
+  .circle-community__surface { background: var(--surface-sage); }
+  .circle-community .journey-row { border-block-start: 0; }
   .circle-community h2 { color: var(--pine-dark); }
   .journey-link { margin-block-start: .5rem; }
 </style>
