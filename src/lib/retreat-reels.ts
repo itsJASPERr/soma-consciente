@@ -4,12 +4,14 @@ export type RetreatReel = {
   caption: string;
 };
 
+export const bodyInMotionReel: RetreatReel = {
+  id: 'cuerpo-en-movimiento',
+  title: 'Cuerpo en movimiento',
+  caption: 'Movimiento al aire libre y una ronda compartida.',
+};
+
 export const retreatReels: [RetreatReel, ...RetreatReel[]] = [
-  {
-    id: 'cuerpo-en-movimiento',
-    title: 'Cuerpo en movimiento',
-    caption: 'Movimiento al aire libre y una ronda compartida.',
-  },
+  bodyInMotionReel,
   {
     id: 'caballos-y-fogon',
     title: 'Caballos y fogón',

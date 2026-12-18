@@ -174,7 +174,7 @@ try{
         context.fillStyle = getComputedStyle(header).backgroundColor;
         context.fillRect(0, 0, 1, 1);
         const alpha = context.getImageData(0, 0, 1, 1).data[3];
-        return translucent ? Math.abs(alpha - 128) <= 1 : alpha >= 244;
+        return translucent ? Math.abs(alpha - 217) <= 1 : alpha >= 244;
       }, translucent);
       const retreatPage = pathname === '/encuentros/retiro-enero-2027/';
       if (!retreatPage) {
@@ -231,6 +231,18 @@ try{
         const control = page.locator(selector);
         const bounds = await control.boundingBox();
         assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < dockBounds.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
+        await control.click({ trial: true });
+      }
+      const retreatFilm = await page.locator('.retreat-hero video source').getAttribute('src');
+      await page.goto(HOST + '/' + locale + '/');
+      const heroFilm = page.locator('.home-hero video');
+      assert.equal(await heroFilm.locator('source').getAttribute('src'), retreatFilm);
+      assert.equal(await heroFilm.evaluate(video => video.muted && video.loop), true);
+      const homeDock = await dock.boundingBox();
+      for (const selector of ['.home-hero__action', '.home-hero__dates', '.home-hero .retreat-reel__pause', '.home-hero .retreat-reel__volume button']) {
+        const control = page.locator(selector);
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < homeDock.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
         await control.click({ trial: true });
       }
     }

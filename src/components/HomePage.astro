@@ -13,7 +13,7 @@ import { mediaUrl } from '../lib/media';
 import { retreatCta } from '../lib/analytics';
 import { offerings, retreatEditions } from '../lib/offerings';
 import { path } from '../lib/paths';
-import { retreatReels } from '../lib/retreat-reels';
+import { bodyInMotionReel, retreatReels } from '../lib/retreat-reels';
 
 interface Props {
   requestState?: 'form' | 'receipt';
@@ -32,16 +32,12 @@ const featuredPhoto = { src: mediaUrl(featuredResource?.image), alt: featuredRes
 const remainingResources = resources.filter(resource => resource !== featuredResource);
 const resourcePath = (slug: string) => path('/biblioteca/' + slug + '/');
 const home = await loadHomepage();
-const sunrise = mediaUrl(home.heroImage);
 const integrationPhoto = { src: mediaUrl(home.onlineImage), alt: home.onlineAlt };
 const encountersPhoto = { src: mediaUrl(home.encountersImage), alt: home.encountersAlt };
-const heroPhoto = sunrise
-  ? { src: sunrise, alt: home.heroAlt, position: home.heroPosition || 'center' }
-  : { src: mediaUrl(home.encountersImage), alt: home.encountersAlt, position: 'center' };
 const signupEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
 const door = offerings.find(offer => offer.slug === 'puerta-abierta');
 const [featuredRetreat] = retreatEditions;
-const [featuredReel] = retreatReels;
+const featuredReel = retreatReels.find(reel => reel.id !== bodyInMotionReel.id);
 const calendar = [
   ...retreatEditions.map((edition, index) => ({
     title: edition.title,
@@ -70,18 +66,9 @@ const calendar = [
   openJourney
 >
   <section class="home-hero" aria-labelledby="participation-heading">
-    {heroPhoto.src && (
-      <img
-        class="home-hero__photo"
-        src={heroPhoto.src}
-        alt={heroPhoto.alt}
-        style={`object-position: ${heroPhoto.position}`}
-        width="1600"
-        height="1000"
-        fetchpriority="high"
-        decoding="async"
-      />
-    )}
+    <div class="home-hero__video">
+      <RetreatReel reel={bodyInMotionReel} autoplay />
+    </div>
     <div class="home-hero__copy">
       <h1 id="participation-heading">La consciencia<br /> se vive.</h1>
       <p>Retiros presenciales en Huerta Grande, Córdoba, y círculos de integración online.</p>
@@ -114,7 +101,7 @@ const calendar = [
           <p class="eyebrow">Encuentros presenciales</p>
           <h2 id="home-encounter-title">Encontrarnos en persona</h2>
           <p>En Huerta Grande compartimos movimiento, música, rondas de palabra y tiempo en la naturaleza. En cada encuentro hay espacio para escuchar y participar a tu ritmo.</p>
-          {featuredRetreat && (
+          {featuredRetreat && featuredReel && (
             <details class="home-film">
               <summary>
                 <img src={path('/media/retreat/reels/' + featuredReel.id + '.webp')} alt="" width="64" height="60" loading="lazy" />
@@ -279,37 +266,43 @@ const calendar = [
     place-items: center;
     min-block-size: 100vh;
     min-block-size: 100svh;
-    padding: max(calc(var(--site-header-height) + 1.5rem), 12svh) 1.25rem calc(var(--section-wave-height) + 2rem);
+    padding: max(calc(var(--site-header-height) + 1.5rem), 12svh) 1.25rem calc(var(--section-wave-height) + 3.7rem);
     overflow: hidden;
     text-align: center;
-    color: light-dark(#223d33, #fff1db);
-    background: light-dark(#e8c9a8, #363d32);
+    color: #fff5e6;
+    background: #203329;
   }
-  .home-hero__photo {
+  .home-hero__video {
     position: absolute;
-    z-index: -2;
     inset: 0;
+  }
+  .home-hero__video :global(.retreat-reel),
+  .home-hero__video :global(.retreat-reel__player) { block-size: 100%; }
+  .home-hero__video :global(figcaption) { display: none; }
+  .home-hero__video :global(video) {
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    object-position: center 36%;
+    border-radius: 0;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .home-hero__photo { animation: home-photo-drift 5s ease-out both; }
+  .home-hero__video :global(.retreat-reel__controls) {
+    inset: auto max(1rem, calc((100% - 1190px) / 2)) calc(var(--section-wave-height) + .4rem) auto;
   }
-  @keyframes home-photo-drift {
-    from { transform: translate(-1.25%, 1%) scale(1.05); }
-    to { transform: translate(1%, -1%) scale(1.1); }
+  .home-hero__video :global(.retreat-reel__controls button) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
   }
   .home-hero::after {
     content: '';
     position: absolute;
-    z-index: -1;
+    z-index: 1;
     inset: 0;
-    background:
-      radial-gradient(ellipse at 50% 52%, light-dark(#fff3dbdf, transparent), light-dark(#fff0d796, transparent) 42%, transparent 77%),
-      linear-gradient(light-dark(#eed8bc26, #18261c8a), light-dark(#eed8bc26, #18261cc4));
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, #13251ce0 0%, #13251c99 45%, transparent 84%),
+      linear-gradient(0deg, #13251cd6, #13251c1a 62%);
   }
-  .home-hero__copy { max-inline-size: min(100%, 44rem); }
+  .home-hero__copy { position: relative; z-index: 2; max-inline-size: min(100%, 44rem); }
   .home-hero h1 {
     margin: 0;
     color: inherit;
@@ -337,18 +330,33 @@ const calendar = [
     align-items: center;
     gap: .4rem;
     min-block-size: 44px;
-    padding-inline: .9rem;
-    border-radius: 2rem;
-    background: light-dark(#fbf8f1eb, #24362cee);
+    padding-inline: .4rem;
     text-decoration: underline;
     text-underline-offset: .24em;
+    font-size: .94rem;
     font-weight: 700;
   }
+  :global(.journey-page) .home-hero .home-hero__action.btn {
+    background: #f6eee0;
+    color: #17382f;
+  }
+  :global(.journey-page) .home-hero .home-hero__action.btn:hover { background: #fffaf1; }
   @media (max-width: 1150px) {
-    .home-hero { padding-block-end: max(calc(var(--section-wave-height) + 2rem), calc(var(--mobile-nav-height) + 1rem)); }
+    .home-hero { padding-block-end: max(calc(var(--section-wave-height) + 2rem), calc(var(--mobile-nav-height) + 3.7rem)); }
+    .home-hero__video :global(.retreat-reel__controls) {
+      inset-block-end: calc(var(--mobile-nav-height) + .65rem);
+      inset-inline-end: max(1rem, env(safe-area-inset-right));
+    }
+  }
+  @media (max-width: 640px) {
+    .home-hero__video :global(video) { object-position: center 46%; }
+    .home-hero::after {
+      background: linear-gradient(0deg, #13251ce0, #13251caf 53%, #13251c30);
+    }
   }
   .home-hero > :global(.section-wave) {
     position: absolute;
+    z-index: 2;
     inset: auto 0 0;
   }
   .home-values {
@@ -660,21 +668,14 @@ const calendar = [
     .home-calendar__event--featured { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-height: 520px) {
-    .home-hero { --section-wave-height: 2.5rem; padding-block-start: calc(var(--site-header-height) + 1rem); }
-    .home-hero h1 { font-size: clamp(2rem, min(11.6vw, 12vh), 4rem); }
-    .home-hero p { margin-block-start: .75rem; }
+    .home-hero { --section-wave-height: 2.5rem; padding-block-start: calc(var(--site-header-height) + .45rem); }
+    .home-hero h1 { font-size: clamp(1.95rem, 6.5vw, 3.3rem); }
+    .home-hero p { margin-block-start: .55rem; }
+    .home-hero__actions { margin-block-start: .75rem; }
   }
-
-  .home-hero__dates {
-    padding-inline: .4rem;
-    background: transparent;
-    font-size: .94rem;
-    text-shadow: 0 0 9px light-dark(#fff3db, #18261c);
-  }
-  .home-hero::after {
-    background: radial-gradient(ellipse at 50% 56%, light-dark(#fff3dbf0, #18261c42),
-      light-dark(#fff0d7b8, transparent) 42%, transparent 78%),
-      linear-gradient(light-dark(#eed8bc26, #18261c8a), light-dark(#eed8bc26, #18261cc4));
+  @media (min-width: 600px) and (max-height: 470px) {
+    .home-hero h1 { font-size: clamp(1.95rem, 5.5vw, 2.55rem); }
+    .home-hero h1 br { display: none; }
   }
   .home-arrival { padding-block-end: 1rem; }
   .home-values { padding-block: .7rem clamp(2.4rem, 6vw, 5.5rem); }
