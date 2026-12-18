@@ -7,7 +7,7 @@ export type AnalyticsLinkAttributes = {
 export const analyticsEnabled = import.meta.env.PROD && import.meta.env.PUBLIC_ANALYTICS_ENABLED === 'true';
 
 export function retreatCta(
-  action: 'listing' | 'details' | 'registration' | 'schedule' | 'whatsapp',
+  action: 'listing' | 'details' | 'registration' | 'payment_plan' | 'schedule' | 'whatsapp',
   placement: string,
   edition?: string,
 ): AnalyticsLinkAttributes {

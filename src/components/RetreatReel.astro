@@ -68,7 +68,7 @@ const captionFile = reel.hasCaptions ? media + (english ? '-en.vtt' : '.vtt')
               <path class="retreat-reel__volume-mute" d="M16 10.2l4 3.6M20 10.2l-4 3.6" />
             </svg>
           </button>
-          {!round && <input type="range" min="0" max="1" step="0.05" value="0.8" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />}
+          {!round && <input type="range" min="0" max="1" step="0.05" value="0.6" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />}
         </div>
         {round && (
           <button class="retreat-reel__fullscreen" type="button" aria-label={english ? 'Full screen' : 'Pantalla completa'} hidden>
@@ -187,11 +187,10 @@ const captionFile = reel.hasCaptions ? media + (english ? '-en.vtt' : '.vtt')
         });
       };
       toggle?.addEventListener('click', () => {
+        if (slider && video.volume === 0) video.volume = Number(slider.defaultValue);
+        video.muted = !video.muted;
         if (slider) reveal();
-        else {
-          video.muted = !video.muted;
-          paint();
-        }
+        paint();
       });
       slider?.addEventListener('pointerdown', () => {
         touching = true;
@@ -234,7 +233,7 @@ const captionFile = reel.hasCaptions ? media + (english ? '-en.vtt' : '.vtt')
         paintPlayback();
       });
       video.addEventListener('pause', paintPlayback);
-      video.volume = 0.8;
+      video.volume = slider ? Number(slider.defaultValue) : 0.8;
       if (autoplay) {
         motion.addEventListener('change', () => {
           if (motion.matches) stopForMotion();

@@ -199,32 +199,19 @@ const registrationSteps = [
         <p class="retreat-hero__place">{venue}</p>
         <p class="journey-lead">Dos días presenciales y cuatro encuentros grupales de integración online.</p>
         <div class="journey-actions">
-          {requestsEnabled ? (
-            <button class="btn retreat-button" type="button" {...requestFields}
-              {...retreatCta('registration', 'retreat_hero', encounter.pageSlug)}
-            >Solicitar un lugar <span aria-hidden="true">→</span></button>
-          ) : canRegister && (
-            <a class="btn retreat-button" href="#participar">Cómo participar <span aria-hidden="true">↓</span></a>
-          )}
-          {hasOtherDates && (
-            <a class="retreat-hero__dates" href="#otras-fechas"
-              {...retreatCta('listing', 'retreat_hero_dates', encounter.pageSlug)}
-            >Otras fechas <span aria-hidden="true">↓</span></a>
-          )}
+          <a class="btn retreat-button" href="#cronograma"
+            {...retreatCta('schedule', 'retreat_hero', encounter.pageSlug)}
+          >Ver el cronograma <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <SectionWave tone="ground" />
     </header>
 
-    <section id="cronograma" class="retreat-journey" aria-labelledby="timeline-title">
+    <section id="cronograma" class="retreat-journey" aria-labelledby="timeline-title" tabindex="-1">
       <div class="retreat-inner">
         <div class="retreat-section-head">
           <p class="retreat-label">{english ? 'The experience timeline' : 'El recorrido'}</p>
           <h2 id="timeline-title">{english ? 'Two days and four online sessions' : 'Dos días y cuatro encuentros online'}</h2>
-          <nav class="retreat-section-links" aria-label="En esta página">
-            <a class="retreat-link" href="#inversion">Precios <span aria-hidden="true">↓</span></a>
-            <a class="retreat-link" href="#equipo">Equipo <span aria-hidden="true">↓</span></a>
-          </nav>
         </div>
 
         <div class="timeline">
@@ -328,35 +315,29 @@ const registrationSteps = [
                 ))}
               </ol>
               <p class="phase__note">Los horarios se comparten por WhatsApp después de los días presenciales.</p>
-              <a class="retreat-link" href={path('/acompanamiento/#circulos')}>Conocer los círculos <span aria-hidden="true">↗</span></a>
             </div>
           </div>
           </div>
         </div>
-        {canRegister && (
-          <div class="retreat-timeline-action">
-            {requestsEnabled ? (
-              <button class="btn retreat-button" type="button" {...requestFields}
-                {...retreatCta('registration', 'retreat_timeline', encounter.pageSlug)}
-              >Solicitar un lugar <span aria-hidden="true">→</span></button>
-            ) : (
-              <a class="btn retreat-button" href="#participar">Cómo participar <span aria-hidden="true">↓</span></a>
-            )}
-          </div>
-        )}
+        <div class="retreat-next-action">
+          <a class="btn retreat-button" href="#impresiones">Ver cómo se vive el retiro <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <div class="retreat-wave retreat-wave--bottom" aria-hidden="true">
         <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
       </div>
     </section>
 
-    <section id="impresiones" class="retreat-impressions" aria-labelledby="impresiones-title">
+    <section id="impresiones" class="retreat-impressions" aria-labelledby="impresiones-title" tabindex="-1">
       <div class="retreat-inner">
         <h2 id="impresiones-title">Así se vive un encuentro SOMA</h2>
         <p class="retreat-impressions__intro">Un vistazo al ritmo de nuestros encuentros en Casa Sabia, entre prácticas compartidas y tiempo al aire libre.</p>
         <ul class="retreat-impressions__reels" role="list">
           {retreatReels.slice(1).map(reel => <li><RetreatReel reel={reel} /></li>)}
         </ul>
+        <div class="retreat-next-action">
+          <a class="btn retreat-button" href="#equipo">Conocé al equipo <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <div class="retreat-wave retreat-wave--bottom retreat-wave--sand" aria-hidden="true">
         <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
@@ -369,7 +350,7 @@ const registrationSteps = [
       <svg viewBox="0 0 1440 140" preserveAspectRatio="none"><path d="M0 78C180 118 340 28 560 46c250 20 390 78 620 48 120-14 200-8 260 8v38H0Z" /></svg>
     </div>
 
-    <section id="inversion" class="retreat-pricing" aria-labelledby="inversion-title">
+    <section id="inversion" class="retreat-pricing" aria-labelledby="inversion-title" tabindex="-1">
       <div class="retreat-inner retreat-pricing__layout">
         <div class="retreat-price">
           <p class="retreat-price__location">{venue}</p>
@@ -391,14 +372,14 @@ const registrationSteps = [
                   </p>
                   {plan.payments > 1 && <p class="retreat-plan__total">Total {price(plan.payments * plan.amount)}</p>}
                   {requestsEnabled && (
-                    <button
-                      type="button" class="btn retreat-plan__action" hidden
+                    <a
+                      href="#participar" class="btn retreat-plan__action"
                       aria-label={'Elegir este plan · ' + plan.label}
-                      {...requestFields}
                       data-payment-plan={plan.id}
-                      {...retreatCta('registration', 'retreat_pricing', encounter.pageSlug)}
+                      data-plan-label={plan.label}
+                      {...retreatCta('payment_plan', 'retreat_pricing', encounter.pageSlug)}
                       data-umami-event-payment_plan={analyticsEnabled ? plan.id : undefined}
-                    >Elegir este plan <span aria-hidden="true">↗</span></button>
+                    >Elegir este plan <span aria-hidden="true">↓</span></a>
                   )}
                 </article>
             ))}
@@ -422,10 +403,17 @@ const registrationSteps = [
           </div>
         </div>
       </div>
+      {(canRegister || hasOtherDates) && (
+        <div class="retreat-next-action">
+          <a class="btn retreat-button" href={canRegister ? '#participar' : '#otras-fechas'}>
+            {canRegister ? 'Cómo participar' : 'Otras fechas'} <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      )}
     </section>
 
     {canRegister && (
-      <section id="participar" class="retreat-join" aria-labelledby="participar-title">
+      <section id="participar" class="retreat-join" aria-labelledby="participar-title" tabindex="-1">
         <div class="retreat-inner retreat-join__layout">
           <div class="retreat-join__copy">
             <p class="retreat-label">Inscripción</p>
@@ -438,6 +426,9 @@ const registrationSteps = [
                 </li>
               ))}
             </ol>
+            {requestsEnabled && (
+              <p class="retreat-join__plan" hidden>Plan elegido <strong data-retreat-plan-summary></strong></p>
+            )}
             <div class="retreat-actions">
               {requestsEnabled && (
                 <button class="btn retreat-button" type="button" hidden {...requestFields}
@@ -450,6 +441,11 @@ const registrationSteps = [
                 >{whatsappUrl ? 'Hacer una consulta por WhatsApp' : encounter.action} <span aria-hidden="true">↗</span></a>
               )}
             </div>
+            {hasOtherDates && (
+              <a class="retreat-link retreat-join__dates" href="#otras-fechas"
+                {...retreatCta('listing', 'retreat_registration_dates', encounter.pageSlug)}
+              >Otras fechas <span aria-hidden="true">↓</span></a>
+            )}
           </div>
           <figure class="retreat-join__image">
             <img
@@ -505,6 +501,18 @@ const registrationSteps = [
 </SiteLayout>
 
 <script>
+  const registrationButton = document.querySelector<HTMLButtonElement>('#participar button[data-offering-signup]');
+  const planSummary = document.querySelector<HTMLElement>('[data-retreat-plan-summary]');
+  if (registrationButton && planSummary) {
+    for (const plan of document.querySelectorAll<HTMLAnchorElement>('.retreat-plan__action[data-payment-plan]')) {
+      plan.addEventListener('click', () => {
+        registrationButton.dataset.paymentPlan = plan.dataset.paymentPlan;
+        planSummary.textContent = plan.dataset.planLabel ?? '';
+        planSummary.parentElement?.removeAttribute('hidden');
+      });
+    }
+  }
+
   const pricing = import.meta.env.PUBLIC_ANALYTICS_ENABLED === 'true'
     ? document.querySelector<HTMLElement>('[data-retreat-pricing]')
     : null;
@@ -641,26 +649,14 @@ const registrationSteps = [
   .retreat-hero h1 em { color: #ffcdab; }
   .retreat-hero .retreat-hero__place { margin-block: .7rem .4rem; }
   .retreat-hero .journey-lead { max-inline-size: 34ch; color: inherit; }
-  .retreat-hero .journey-actions { margin-block-start: .9rem; }
-  .retreat-hero__dates, .retreat-section-links a {
-    display: inline-flex;
-    align-items: center;
-    gap: .35rem;
-    min-block-size: 44px;
-    font-size: .87rem;
-    font-weight: 700;
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: .22em;
-  }
-  .retreat-section-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.1rem; margin-block-start: .45rem; }
+  .retreat-hero .journey-actions { justify-content: center; margin-block-start: .9rem; }
   .retreat .retreat-hero :global(.retreat-button.btn),
-  .retreat .retreat-timeline-action :global(.retreat-button.btn) {
+  .retreat-journey .retreat-next-action :global(.retreat-button.btn) {
     background: #f6eee0;
     color: #17382f;
   }
   .retreat .retreat-hero :global(.retreat-button.btn:hover),
-  .retreat .retreat-timeline-action :global(.retreat-button.btn:hover) {
+  .retreat-journey .retreat-next-action :global(.retreat-button.btn:hover) {
     background: #fffaf1;
     color: #17382f;
   }
@@ -687,7 +683,6 @@ const registrationSteps = [
     .retreat-hero__video--january :global(video) { object-position: 65% 52%; }
     .retreat-hero::after { background: linear-gradient(0deg, #101e16dc, #101e1696 58%, #101e1680); }
     .retreat-hero :is(h1, .journey-lead) { margin-inline: auto; }
-    .retreat-hero .journey-actions { justify-content: center; }
   }
   @media (max-height: 640px) {
     .retreat-hero h1 { font-size: clamp(2rem, 8.8vw, 3.75rem); }
@@ -711,7 +706,7 @@ const registrationSteps = [
     .retreat-hero .retreat-hero__date { margin-block: .15rem .25rem; }
     .retreat-hero .retreat-hero__place { margin-block: .25rem .15rem; }
     .retreat-hero .journey-lead { font-size: .94rem; line-height: 1.3; max-inline-size: none; margin-inline: 0; }
-    .retreat-hero .journey-actions { justify-content: start; margin-block-start: .3rem; }
+    .retreat-hero .journey-actions { margin-block-start: .3rem; }
     .retreat-hero__video :global(.retreat-reel__captions) { inset-inline-start: 53%; }
   }
 
@@ -758,7 +753,7 @@ const registrationSteps = [
     color: #f6f0e4;
     padding: 4.6rem 0 7.2rem;
   }
-  .retreat-timeline-action { margin-block-start: clamp(1.8rem, 4vw, 3rem); text-align: center; }
+  .retreat-next-action { margin-block-start: clamp(1.5rem, 4vw, 3rem); text-align: center; }
   .retreat-journey .retreat-section-head { margin-bottom: 2.2rem; text-align: center; }
   .retreat-journey .retreat-label { color: #e7d7b8; }
   .retreat-journey h2, .retreat-journey h3, .retreat-journey h4 { color: #f7f1e6; }
@@ -947,9 +942,7 @@ const registrationSteps = [
     line-height: 1.45;
   }
   .timeline-card__practice p + p { margin-top: .35rem; }
-  .phase__content > a { margin-top: .7rem; }
   .phase__note { margin-top: .7rem; color: #ddd4c6; font-size: .92rem; }
-  .phase__content > a { color: #f3e6c8; }
 
   @media (min-width: 880px) {
     .retreat-inner { width: min(36rem, calc(100% - 3rem)); }
@@ -1103,6 +1096,16 @@ const registrationSteps = [
     margin-block: 1.1rem 1.25rem;
     padding: 0;
     list-style: none;
+  }
+  .retreat .retreat-join__plan { margin-block: 0 .6rem; color: var(--retreat-muted); }
+  .retreat-join__plan strong { margin-inline-start: .45rem; color: var(--retreat-pine); }
+  .retreat-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .35rem 1rem; }
+  .retreat-join__dates {
+    display: flex;
+    width: fit-content;
+    margin: .5rem auto 0;
+    text-decoration: underline;
+    text-underline-offset: .22em;
   }
   .retreat-steps li {
     display: grid;

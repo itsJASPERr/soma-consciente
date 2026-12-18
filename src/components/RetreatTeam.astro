@@ -5,7 +5,7 @@ import { teamMembers } from '../lib/team';
 
 const teamPage = path('/equipo/');
 ---
-<section class="retreat-team" id="equipo" aria-labelledby="retreat-team-title">
+<section class="retreat-team" id="equipo" aria-labelledby="retreat-team-title" tabindex="-1">
   <div class="retreat-team__inner">
     <div class="retreat-team__head">
       <h2 id="retreat-team-title">Quiénes te <em>acompañan.</em></h2>
@@ -24,7 +24,7 @@ const teamPage = path('/equipo/');
       ))}
     </ul>
     <div class="retreat-team__action">
-      <a class="btn btn--outline" href={teamPage}>Conocé al equipo <span aria-hidden="true">↗</span></a>
+      <a class="btn btn--outline" href="#inversion">Ver precios <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 </section>
@@ -110,10 +110,8 @@ const teamPage = path('/equipo/');
   .retreat-team__copy .retreat-team__practice { margin-bottom: .4rem; color: var(--team-accent); font-weight: 700; }
   .retreat-team__action {
     display: flex;
-    justify-content: end;
+    justify-content: center;
     margin-top: 1.85rem;
-    padding-top: 1.1rem;
-    border-top: 1px solid var(--line);
   }
   @media (max-width: 860px) {
     .retreat-team__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
@@ -141,6 +139,6 @@ const teamPage = path('/equipo/');
     .retreat-team__member + .retreat-team__member { border-top: 1px solid var(--line); }
     .retreat-team__copy { margin-top: 0; }
     .retreat-team__copy p { font-size: .87rem; }
-    .retreat-team__action { margin-top: .3rem; justify-content: start; }
+    .retreat-team__action { margin-top: .9rem; }
   }
 </style>

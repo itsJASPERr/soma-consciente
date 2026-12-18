@@ -222,6 +222,25 @@ try{
   }
   console.log('Checked header scroll behavior on mobile and desktop');
 
+  const checkHeroVolume = async (selector) => {
+    const hero = page.locator(selector);
+    const video = hero.locator('video');
+    await page.waitForFunction(selector => document.querySelector(selector + ' video').dataset.filmReady === 'true', selector);
+    await video.evaluate(media => media.pause());
+    assert.equal(await video.evaluate(media => media.muted && media.volume === 0.6), true);
+    await hero.locator('.retreat-reel__volume button').click();
+    assert.equal(await video.evaluate(media => !media.muted && media.volume === 0.6), true);
+  };
+  const checkCenteredActions = async (selector) => {
+    const offset = await page.locator(selector).evaluate(group => {
+      const actions = Array.from(group.querySelectorAll(':scope > a, :scope > button'), action => action.getBoundingClientRect());
+      const left = Math.min(...actions.map(action => action.left));
+      const right = Math.max(...actions.map(action => action.right));
+      const hero = group.closest('.home-hero, .retreat-hero').getBoundingClientRect();
+      return Math.abs((left + right - hero.left - hero.right) / 2);
+    });
+    assert.ok(offset <= 2, selector + ' actions should be centered');
+  };
   for (const [width, height] of [[320, 570], [390, 844], [667, 375]]) {
     await page.setViewportSize({ width, height });
     for (const locale of ['es', 'en']) {
@@ -229,7 +248,6 @@ try{
       const dock = page.locator('body > .mobile-dock');
       const dockBounds = await dock.boundingBox();
       const retreatControls = ['.retreat-hero .retreat-button', '.retreat-hero .retreat-reel__pause', '.retreat-hero .retreat-reel__volume button'];
-      if (await page.locator('.retreat-hero__dates').count()) retreatControls.push('.retreat-hero__dates');
       for (const selector of retreatControls) {
         const control = page.locator(selector);
         const bounds = await control.boundingBox();
@@ -237,6 +255,8 @@ try{
         await control.click({ trial: true });
       }
       assert.match(await page.locator('.retreat-hero video source').getAttribute('src'), /retiro-soma-enero-2027\.mp4$/);
+      await checkCenteredActions('.retreat-hero .journey-actions');
+      await checkHeroVolume('.retreat-hero');
       await page.goto(HOST + '/' + locale + '/');
       const heroFilm = page.locator('.home-hero video');
       assert.match(await heroFilm.locator('source').getAttribute('src'), /cuerpo-en-movimiento\.mp4$/);
@@ -248,6 +268,8 @@ try{
         assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < homeDock.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
         await control.click({ trial: true });
       }
+      await checkCenteredActions('.home-hero__actions');
+      await checkHeroVolume('.home-hero');
     }
   }
 
@@ -278,6 +300,7 @@ try{
       const backName = locale === 'es' ? 'Volver al retiro' : 'Back to the retreat';
       const currentName = locale === 'es' ? 'Edición que estás viendo' : 'Current edition';
       await page.goto(HOST + homePath);
+      await checkCenteredActions('.home-hero__actions');
       if (width < 1151) {
         await page.locator('[data-mobile-menu-open]').click();
         const menu = page.locator('#mobile-site-menu');
@@ -296,12 +319,27 @@ try{
       if (!nextRetreat) continue;
       await page.locator('.retreat-hero').waitFor();
       assert.equal(await navLink.getAttribute('aria-current'), 'page');
+      await checkCenteredActions('.retreat-hero .journey-actions');
+      for (const [action, next] of [
+        ['.retreat-hero .journey-actions', '#cronograma'],
+        ['#cronograma .retreat-next-action', '#impresiones'],
+        ['#impresiones .retreat-next-action', '#equipo'],
+        ['#equipo .retreat-team__action', '#inversion'],
+        ['#inversion .retreat-next-action', '#participar'],
+      ]) {
+        const link = page.locator(action).getByRole('link');
+        assert.equal(await link.count(), 1);
+        assert.equal(await link.getAttribute('href'), next);
+        await link.click();
+        await page.waitForURL(HOST + retreatPath + next);
+        await page.locator(next + ':target').waitFor();
+      }
       const alternateEdition = upcomingRetreatEditions.at(1);
       if (!alternateEdition) {
-        assert.equal(await page.locator('.retreat-hero__dates, #otras-fechas').count(), 0);
+        assert.equal(await page.locator('.retreat-join__dates, #otras-fechas').count(), 0);
         continue;
       }
-      const otherDates = page.locator('.retreat-hero').getByRole('link', { name: datesName });
+      const otherDates = page.locator('#participar').getByRole('link', { name: datesName, exact: true });
       await otherDates.click();
       await page.waitForURL(HOST + retreatPath + '#otras-fechas');
       const dates = page.locator('#otras-fechas:target');
@@ -315,20 +353,18 @@ try{
       await dates.locator('a[href="' + alternatePath + '"]').click();
       await page.waitForURL(HOST + alternatePath);
       assert.equal(await navLink.getAttribute('aria-current'), 'location');
-      const booking = page.locator('.retreat-hero .retreat-button');
-      if (await booking.getAttribute('data-offering-signup')) {
+      const booking = page.locator('#participar button[data-offering-signup]');
+      if (await booking.count()) {
         assert.equal(await booking.getAttribute('data-offering-signup'), alternateEdition.slug);
         await booking.click();
         await page.waitForURL(HOST + alternatePath + 'solicitud/');
         await page.locator('#program-launch-dialog[open]').waitFor();
       } else {
-        assert.equal(await booking.getAttribute('href'), '#participar');
-        await booking.click();
-        await page.waitForURL(HOST + alternatePath + '#participar');
+        assert.equal(await page.locator('#participar a[href^="https://wa.me/"]').count(), 1);
       }
     }
   }
-  console.log('Checked direct retreat navigation, in-page date selection and edition booking on mobile and desktop in both languages');
+  console.log('Checked centered hero actions, sequential retreat links, edition selection and booking in both languages');
 
   await page.setViewportSize({width:375,height:900});
   await page.goto(HOST+BASE+'/');
@@ -454,7 +490,9 @@ try{
   const retreatHero = page.locator('.retreat-hero');
   await verifyHeaderCta();
   assert.equal(await page.locator('[data-retreat-pricing]').count(), hasUmami ? 1 : 0);
-  await page.goto(HOST + BASE + '/encuentros/' + januaryEdition + '/#cronograma');
+  const schedule = retreatHero.getByRole('link', { name: 'Ver el cronograma' });
+  await verifyRetreatCta(schedule, 'schedule', 'retreat_hero', januaryEdition);
+  await schedule.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/#cronograma');
   await page.locator('#cronograma:target').waitFor();
   await page.waitForFunction(() => {
@@ -512,12 +550,8 @@ try{
   await firstSchedule.locator('summary').click();
 
   const hasRetreatRequests = (await page.locator('form[data-retreat-edition]').count()) === 1;
-  const timelineAction = journey.locator('.retreat-timeline-action .retreat-button');
-  if (hasRetreatRequests) {
-    await verifyRetreatCta(timelineAction, 'registration', 'retreat_timeline', januaryEdition);
-  } else {
-    assert.equal(await timelineAction.getAttribute('href'), '#participar');
-  }
+  const timelineAction = journey.locator('.retreat-next-action .retreat-button');
+  assert.equal(await timelineAction.getAttribute('href'), '#impresiones');
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasRetreatRequests);
   const registration = page.locator('#participar').getByRole('link', { name: 'Hacer una consulta por WhatsApp' });
   await verifyRetreatCta(registration, 'whatsapp', 'retreat_registration', januaryEdition);
@@ -527,8 +561,8 @@ try{
   if (hasRetreatRequests) {
     const originalViewport = page.viewportSize();
     await page.setViewportSize({ width: 320, height: 570 });
-    const requestButton = retreatHero.getByRole('button', { name: 'Solicitar un lugar' });
-    await verifyRetreatCta(requestButton, 'registration', 'retreat_hero', januaryEdition);
+    const requestButton = page.locator('#participar').getByRole('button', { name: 'Solicitar un lugar' });
+    await verifyRetreatCta(requestButton, 'registration', 'retreat_registration', januaryEdition);
     await requestButton.click();
     const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
     assert.equal(await selectedPayment(dialog), 'undecided');
@@ -567,8 +601,9 @@ try{
   ]) {
     const plan = pricing.getByRole('article', { name: label, exact: true });
     if (!hasRetreatRequests) continue;
-    const cta = plan.getByRole('button', { name: 'Elegir este plan · ' + label, exact: true });
-    await verifyRetreatCta(cta, 'registration', 'retreat_pricing', januaryEdition);
+    const cta = plan.getByRole('link', { name: 'Elegir este plan · ' + label, exact: true });
+    await verifyRetreatCta(cta, 'payment_plan', 'retreat_pricing', januaryEdition);
+    assert.equal(await cta.getAttribute('href'), '#participar');
     assert.equal(await cta.getAttribute('data-umami-event-payment_plan'), hasUmami ? id : null);
     assert.equal(await cta.getAttribute('data-payment-plan'), id);
   }
@@ -587,9 +622,12 @@ try{
       await route.fulfill({ status, json: status === 503 ? { error: 'unavailable' } : { reference, paymentPlan: '2_payments', rebates: ['with_friend', 'own_tent'] } });
     });
 
-    const plan = pricing.getByRole('button', { name: 'Elegir este plan · 2 pagos' });
+    const plan = pricing.getByRole('link', { name: 'Elegir este plan · 2 pagos' });
     const openRequest = async () => {
       await plan.click();
+      await page.waitForURL('**/encuentros/' + januaryEdition + '/#participar');
+      assert.equal(await page.locator('#participar [data-retreat-plan-summary]').innerText(), '2 pagos');
+      await page.locator('#participar').getByRole('button', { name: 'Solicitar un lugar' }).click();
       await page.waitForURL('**' + januaryRequest);
       const dialog = page.getByRole('dialog', { name: 'Solicitá tu lugar' });
       assert.equal(await selectedPayment(dialog), '2_payments');
@@ -635,7 +673,7 @@ try{
     assert.deepEqual(await trackerEvents(), expectedEvents);
     await receipt.getByRole('button', { name: 'Cerrar' }).click();
     await receipt.waitFor({ state: 'hidden' });
-    await page.waitForURL('**/encuentros/' + januaryEdition + '/#cronograma');
+    await page.waitForURL('**/encuentros/' + januaryEdition + '/#participar');
 
     await openRequest();
     await receipt.getByText(reference, { exact: true }).waitFor();
@@ -644,7 +682,7 @@ try{
     await receipt.getByText(reference, { exact: true }).waitFor();
     await page.goBack();
     await receipt.waitFor({ state: 'hidden' });
-    await page.waitForURL('**/encuentros/' + januaryEdition + '/#cronograma');
+    await page.waitForURL('**/encuentros/' + januaryEdition + '/#participar');
     await page.unroute(endpoint);
   }
   await page.goto(HOST+BASE+'/encuentros/');
