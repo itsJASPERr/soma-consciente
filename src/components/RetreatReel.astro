@@ -6,16 +6,18 @@ import { urlLocale } from '../lib/locale';
 interface Props {
   reel: RetreatReel;
   autoplay?: boolean;
+  round?: boolean;
 }
 
-const { reel, autoplay = false } = Astro.props;
+const { reel, autoplay = false, round = false } = Astro.props;
 const english = urlLocale(Astro.url.pathname) === 'en';
 const media = path('/media/retreat/reels/' + reel.id);
 const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
 ---
-<figure class="retreat-reel">
-  <div class="retreat-reel__player">
+<figure class:list={['retreat-reel', { 'retreat-reel--round': round }]}>
+  <div class:list={['retreat-reel__player', { 'journey-photo journey-photo--encounters': round }]}>
     <video
+      class:list={{ 'journey-photo__image': round }}
       aria-label={reel.title}
       poster={media + '.webp'}
       width="540"
@@ -32,8 +34,8 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         : <track kind="captions" src={path('/media/retreat/reels/musica.vtt')} srclang="es" label="Español" />)}
       <a href={file}>Ver el video «{reel.title}»</a>
     </video>
-    {autoplay ? (
-      <div class="retreat-reel__controls">
+    {autoplay || round ? (
+      <div class="retreat-reel__controls" data-autoplay={autoplay ? 'true' : undefined} hidden={round}>
         <button
           type="button"
           class="retreat-reel__pause is-paused"
@@ -50,15 +52,27 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
           </svg>
         </button>
         <div class="retreat-reel__volume">
-          <button type="button" aria-expanded="false" aria-label={english ? 'Volume' : 'Volumen'}>
+          <button
+            type="button"
+            aria-expanded={round ? undefined : 'false'}
+            aria-pressed={round ? 'false' : undefined}
+            aria-label={round ? (english ? 'Mute video' : 'Silenciar video') : (english ? 'Volume' : 'Volumen')}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 10h3.2L11 6.4v11.2L7.2 14H4z" />
               <path class="retreat-reel__volume-wave" d="M14.2 9.2a3.6 3.6 0 0 1 0 5.6M16.6 6.8a6.4 6.4 0 0 1 0 10.4" />
               <path class="retreat-reel__volume-mute" d="M16 10.2l4 3.6M20 10.2l-4 3.6" />
             </svg>
           </button>
-          <input type="range" min="0" max="1" step="0.05" value="0.8" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />
+          {!round && <input type="range" min="0" max="1" step="0.05" value="0.8" orient="vertical" aria-label={english ? 'Volume' : 'Volumen'} />}
         </div>
+        {round && (
+          <button class="retreat-reel__fullscreen" type="button" aria-label={english ? 'Full screen' : 'Pantalla completa'} hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" />
+            </svg>
+          </button>
+        )}
       </div>
     ) : (
       <button class="retreat-reel__play" type="button" aria-label={'Reproducir: ' + reel.title} hidden>
@@ -66,7 +80,7 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       </button>
     )}
   </div>
-  <figcaption>
+  <figcaption class:list={{ 'retreat-reel__caption--hidden': round }}>
     <strong>{reel.title}</strong>
     <span>{reel.caption}</span>
   </figcaption>
@@ -86,6 +100,7 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     const play = video.parentElement?.querySelector<HTMLButtonElement>('.retreat-reel__play');
     const controls = video.parentElement?.querySelector<HTMLElement>('.retreat-reel__controls');
     if (controls) {
+      const autoplay = controls.dataset.autoplay === 'true';
       const volume = controls.querySelector<HTMLElement>('.retreat-reel__volume');
       const toggle = volume?.querySelector('button');
       const slider = volume?.querySelector('input');
@@ -96,10 +111,11 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
       let userPaused = false;
       let started = false;
       const paint = () => {
-        if (!toggle || !slider) return;
+        if (!toggle) return;
         const silent = video.muted || video.volume === 0;
         toggle.classList.toggle('is-muted', silent);
-        slider.value = String(silent ? 0 : video.volume);
+        if (slider) slider.value = String(silent ? 0 : video.volume);
+        else toggle.setAttribute('aria-pressed', String(silent));
       };
       const paintPlayback = () => {
         if (!pauseButton) return;
@@ -151,9 +167,12 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
           paintPlayback();
         });
       };
-      toggle?.addEventListener('click', (event) => {
-        event.preventDefault();
-        reveal();
+      toggle?.addEventListener('click', () => {
+        if (slider) reveal();
+        else {
+          video.muted = !video.muted;
+          paint();
+        }
       });
       slider?.addEventListener('pointerdown', () => {
         touching = true;
@@ -196,19 +215,45 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
         paintPlayback();
       });
       video.addEventListener('pause', paintPlayback);
-      motion.addEventListener('change', () => {
-        if (motion.matches) stopForMotion();
-      });
       video.volume = 0.8;
-      if (motion.matches) stopForMotion();
-      else start();
+      if (autoplay) {
+        motion.addEventListener('change', () => {
+          if (motion.matches) stopForMotion();
+        });
+        start();
+        video.addEventListener('loadeddata', () => {
+          if (video.paused && !userPaused && !motion.matches) start();
+        }, { once: true });
+        window.addEventListener('pageshow', () => {
+          if (video.paused && !userPaused && !motion.matches) start();
+        });
+      } else {
+        const fullscreen = controls.querySelector<HTMLButtonElement>('.retreat-reel__fullscreen');
+        const nativeVideo = video as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+        const hideNativeControls = () => { video.controls = false; };
+        hideNativeControls();
+        controls.hidden = false;
+        if (fullscreen && (document.fullscreenEnabled || nativeVideo.webkitEnterFullscreen)) {
+          fullscreen.hidden = false;
+          video.addEventListener('fullscreenchange', () => {
+            video.controls = document.fullscreenElement === video;
+          });
+          video.addEventListener('webkitendfullscreen', hideNativeControls);
+          fullscreen.addEventListener('click', async () => {
+            video.controls = true;
+            try {
+              if (document.fullscreenEnabled) {
+                await video.requestFullscreen();
+              } else {
+                nativeVideo.webkitEnterFullscreen?.();
+              }
+            } catch {
+              hideNativeControls();
+            }
+          });
+        }
+      }
       video.dataset.filmReady = 'true';
-      video.addEventListener('loadeddata', () => {
-        if (video.paused && !userPaused && !motion.matches) start();
-      }, { once: true });
-      window.addEventListener('pageshow', () => {
-        if (video.paused && !userPaused && !motion.matches) start();
-      });
       paint();
       paintPlayback();
       continue;
@@ -233,12 +278,13 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     display: block;
     inline-size: 100%;
     block-size: auto;
-    aspect-ratio: 9 / 16;
     object-fit: cover;
-    border-radius: 1.15rem;
     background: #172820;
     color-scheme: dark;
   }
+  video:not(:where(.journey-photo__image)) { aspect-ratio: 9 / 16; border-radius: 1.15rem; }
+  .retreat-reel--round video[controls]:not(:fullscreen) { border-radius: 1.15rem; }
+  .retreat-reel--round video:fullscreen { border-radius: 0; object-fit: contain; }
   .retreat-reel__play {
     position: absolute;
     inset: 0;
@@ -278,7 +324,31 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     gap: .4rem;
     pointer-events: auto;
   }
-  .retreat-reel__pause {
+  .retreat-reel__controls[hidden], .retreat-reel__fullscreen[hidden] { display: none; }
+  .retreat-reel--round .retreat-reel__controls {
+    inset: auto auto 12% 50%;
+    align-items: center;
+    translate: -50% 0;
+  }
+  .retreat-reel--round .retreat-reel__controls button { min-inline-size: 44px; min-block-size: 44px; }
+  .retreat-reel--round .retreat-reel__player:not(:has(video.is-playing)) .retreat-reel__controls {
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+  }
+  .retreat-reel--round .retreat-reel__player:not(:has(video.is-playing)) .retreat-reel__pause {
+    inline-size: 3.55rem;
+    block-size: 3.55rem;
+    border: 1px solid #f7eee0b3;
+    background: #172820d9;
+  }
+  .retreat-reel--round .retreat-reel__player:not(:has(video.is-playing)) :is(.retreat-reel__volume, .retreat-reel__fullscreen) {
+    display: none;
+  }
+  .retreat-reel--round .retreat-reel__controls button:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+  }
+  .retreat-reel__pause, .retreat-reel__fullscreen {
     display: grid;
     place-items: center;
     width: 2.6rem;
@@ -290,6 +360,7 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     color: #f7f1e6;
     cursor: pointer;
   }
+  .retreat-reel__fullscreen svg { inline-size: 1.15rem; block-size: 1.15rem; }
   .retreat-reel__pause svg { width: 1rem; height: 1rem; fill: currentColor; }
   .retreat-reel__pause .retreat-reel__play-icon { display: none; }
   .retreat-reel__pause.is-paused .retreat-reel__pause-icon { display: none; }
@@ -369,4 +440,12 @@ const file = path('/media/retreat/reels/video/' + reel.id + '.mp4');
     line-height: 1.45;
   }
   figcaption strong { color: var(--pine-dark); font-size: 1rem; }
+  .retreat-reel__caption--hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 </style>

@@ -1,6 +1,5 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import EditorialPhoto from './EditorialPhoto.astro';
 import HomeIntegration from './HomeIntegration.astro';
 import ProgramWaitlist from './ProgramWaitlist.astro';
 import RetreatReel from './RetreatReel.astro';
@@ -33,11 +32,10 @@ const remainingResources = resources.filter(resource => resource !== featuredRes
 const resourcePath = (slug: string) => path('/biblioteca/' + slug + '/');
 const home = await loadHomepage();
 const integrationPhoto = { src: mediaUrl(home.onlineImage), alt: home.onlineAlt };
-const encountersPhoto = { src: mediaUrl(home.encountersImage), alt: home.encountersAlt };
 const signupEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_ENABLED === 'true';
 const door = offerings.find(offer => offer.slug === 'puerta-abierta');
 const [featuredRetreat] = retreatEditions;
-const featuredReel = retreatReels.find(reel => reel.id !== bodyInMotionReel.id);
+const encountersReel = retreatReels.find(reel => reel.id === 'caballos-y-fogon');
 const calendar = [
   ...retreatEditions.map((edition, index) => ({
     title: edition.title,
@@ -99,23 +97,16 @@ const calendar = [
       <SectionWave tone="ground" edge="start" shallow />
       <div class="container home-calendar__body">
         <div class="home-calendar__overview">
-        <div class="home-calendar__intro">
-          <p class="eyebrow">Encuentros presenciales</p>
-          <h2 id="home-encounter-title">Encontrarnos en persona</h2>
-          <p>En Huerta Grande compartimos movimiento, música, rondas de palabra y tiempo en la naturaleza. En cada encuentro hay espacio para escuchar y participar a tu ritmo.</p>
-          {featuredRetreat && featuredReel && (
-            <details class="home-film">
-              <summary>
-                <img src={path('/media/retreat/reels/' + featuredReel.id + '.webp')} alt="" width="64" height="60" loading="lazy" />
-                <span>Así se vive un encuentro SOMA</span>
-              </summary>
-              <div class="home-impressions__media"><RetreatReel reel={featuredReel} /></div>
+          <div class="home-calendar__intro">
+            <p class="eyebrow">Encuentros presenciales</p>
+            <h2 id="home-encounter-title">Encontrarnos en persona</h2>
+            <p>En Huerta Grande compartimos movimiento, música, rondas de palabra y tiempo en la naturaleza. En cada encuentro hay espacio para escuchar y participar a tu ritmo.</p>
+            {featuredRetreat && (
               <a class="journey-link" href={path(featuredRetreat.href) + '#impresiones'}
                 {...retreatCta('details', 'home_impressions', featuredRetreat.pageSlug)}>Ver más momentos <span aria-hidden="true">↗</span></a>
-            </details>
-          )}
-        </div>
-        <EditorialPhoto image={encountersPhoto} class="journey-photo--encounters" />
+            )}
+          </div>
+          {encountersReel && <RetreatReel reel={encountersReel} round />}
         </div>
         <h3 class="home-calendar__dates" id="proximos-encuentros">Próximas fechas</h3>
         <ul class="home-calendar__list" role="list">
@@ -252,10 +243,6 @@ const calendar = [
     recall.hidden = !message;
   }
   for (const choice of choices) choice.addEventListener('toggle', showGesture);
-  const film = document.querySelector<HTMLDetailsElement>('.home-film');
-  film?.addEventListener('toggle', () => {
-    if (!film.open) film.querySelector('video')?.pause();
-  });
   showGesture();
 </script>
 
@@ -709,12 +696,7 @@ const calendar = [
   .home-calendar__overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.25rem, 6vw, 5.5rem); align-items: center; }
   .home-calendar__overview h2 { max-inline-size: 13ch; }
   .home-calendar__dates { margin-block-start: clamp(1.4rem, 5vw, 4.5rem); }
-  .home-film { margin-block-start: 1rem; }
-  .home-film summary { display: flex; align-items: center; gap: .65rem; cursor: pointer; font-weight: 700; position: relative; text-decoration: underline; text-underline-offset: .25em; }
-  .home-film summary::-webkit-details-marker { display: none; }
-  .home-film summary::before { content: '▶'; display: grid; place-items: center; position: absolute; inline-size: 64px; color: #fff; text-shadow: 0 0 5px #142d25; }
-  .home-film summary img { object-fit: cover; border-radius: 53% 45% 52% 43%; }
-  .home-impressions__media { max-inline-size: 13rem; margin-block: .75rem; }
+  .home-calendar__intro .journey-link { min-block-size: 44px; }
   .home-calendar__event--featured .home-calendar__content { flex-direction: row; justify-content: space-between; align-items: center; padding-block: 0 1rem; }
   .home-calendar__event--featured { display: block; }
   .home-aulas { display: block; text-align: center; }
@@ -733,7 +715,7 @@ const calendar = [
   @media (max-width: 720px) {
     .home-calendar__overview { grid-template-columns: minmax(0, 1fr); }
     .home-calendar__overview .home-calendar__intro { margin-block-end: 0; }
-    .home-calendar__overview :global(.journey-photo) { max-inline-size: 28rem; justify-self: center; width: 100%; }
+    .home-calendar__overview :global(.retreat-reel) { max-inline-size: 28rem; justify-self: center; width: 100%; }
   }
   @media (max-width: 600px) {
     .program-preview__composition { block-size: auto; }
