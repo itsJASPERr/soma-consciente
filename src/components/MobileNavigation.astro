@@ -2,8 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import Brand from './Brand.astro';
 import MobileDock from './MobileDock.astro';
-import { retreatCta } from '../lib/analytics';
-import { navigation, navigationCurrent } from '../lib/navigation';
+import { navigation, navigationCurrent, retreatNavTracking } from '../lib/navigation';
 import { path } from '../lib/paths';
 
 interface Props {
@@ -35,7 +34,7 @@ const primary = [
           {primary.map(link => (
             <li>
               <a class="mobile-menu__row" href={path(link.href)} aria-current={navigationCurrent(link.href, localePath)}
-                {...(link === encounters ? retreatCta('listing', 'site_header') : {})}>
+                {...(link === encounters ? retreatNavTracking : {})}>
                 <span>{link.label}</span> <span aria-hidden="true">→</span>
               </a>
               {link === integration && (

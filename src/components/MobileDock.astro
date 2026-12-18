@@ -1,8 +1,8 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
-import { navigationCurrent } from '../lib/navigation';
+import { navigationCurrent, retreatNavTracking } from '../lib/navigation';
+import { retreatEntryPath } from '../lib/offerings';
 
 interface Props {
   localePath: string;
@@ -13,7 +13,7 @@ interface Props {
 const { localePath, english, insideMenu = false } = Astro.props;
 const shortcuts = [
   { href: '/', label: english ? 'Home' : 'Inicio', icon: 'home-simple' },
-  { href: '/encuentros/', label: english ? 'Retreats' : 'Encuentros', icon: 'calendar' },
+  { href: retreatEntryPath, label: english ? 'Retreats' : 'Encuentros', icon: 'calendar' },
   { href: '/biblioteca/', label: english ? 'Library' : 'Biblioteca', icon: 'book' },
 ];
 ---
@@ -21,7 +21,7 @@ const shortcuts = [
   aria-label={english ? 'Quick navigation' : 'Accesos rápidos'}>
   {shortcuts.map(({ href, label, icon }) => (
     <a href={path(href)} aria-current={navigationCurrent(href, localePath)}
-      {...(href === '/encuentros/' ? retreatCta('listing', 'site_header') : {})}>
+      {...(href === retreatEntryPath ? retreatNavTracking : {})}>
       <span class="mobile-dock__icon"><Icon name={'iconoir:' + icon} size={20} aria-hidden="true"/></span>
       <span>{label}</span>
     </a>

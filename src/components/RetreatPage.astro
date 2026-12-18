@@ -4,7 +4,7 @@ import RetreatReel from './RetreatReel.astro';
 import RetreatTeam from './RetreatTeam.astro';
 import SignupDialog from './SignupDialog.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { offeringUrl, retreatEditions } from '../lib/offerings';
+import { offeringUrl, retreatEditions, upcomingRetreatEditions } from '../lib/offerings';
 import { analyticsEnabled, retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
 import { somaName, somaOrganizationId } from '../lib/site-identity';
@@ -30,6 +30,10 @@ const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_E
 const canRegister = Boolean(registrationUrl) || requestsEnabled;
 const date = encounter.when;
 const venue = encounter.venue?.trim() ?? '';
+const dateOptions = retreatEditions.filter(edition =>
+  edition.pageSlug === encounter.pageSlug || upcomingRetreatEditions.includes(edition)
+);
+const hasOtherDates = dateOptions.length > 1;
 const requestFields = {
   'data-offering-signup': encounter.slug,
   'data-signup-title': [date, venue].filter(Boolean).join(' · '),
@@ -183,7 +187,7 @@ const registrationSteps = [
   openJourney
 >
   <article class="retreat">
-    <header class="retreat-hero">
+    <header class="retreat-hero" id="retiro">
       <div class="retreat-hero__video">
         <RetreatReel reel={retreatReels[0]} autoplay />
       </div>
@@ -201,12 +205,12 @@ const registrationSteps = [
           ) : canRegister && (
             <a class="btn retreat-button" href="#participar">Cómo participar <span aria-hidden="true">↓</span></a>
           )}
+          {hasOtherDates && (
+            <a class="retreat-hero__dates" href="#otras-fechas"
+              {...retreatCta('listing', 'retreat_hero_dates', encounter.pageSlug)}
+            >Otras fechas <span aria-hidden="true">↓</span></a>
+          )}
         </div>
-        <nav class="retreat-hero__links" aria-label="En esta página">
-          <a href="#cronograma" {...retreatCta('schedule', 'retreat_hero', encounter.pageSlug)}>Ver el cronograma <span aria-hidden="true">↓</span></a>
-          <a href="#inversion">Precios <span aria-hidden="true">↓</span></a>
-          <a href="#equipo">Equipo <span aria-hidden="true">↓</span></a>
-        </nav>
       </div>
       <SectionWave tone="ground" />
     </header>
@@ -216,6 +220,10 @@ const registrationSteps = [
         <div class="retreat-section-head">
           <p class="retreat-label">{english ? 'The experience timeline' : 'El recorrido'}</p>
           <h2 id="timeline-title">{english ? 'Two days and four online sessions' : 'Dos días y cuatro encuentros online'}</h2>
+          <nav class="retreat-section-links" aria-label="En esta página">
+            <a class="retreat-link" href="#inversion">Precios <span aria-hidden="true">↓</span></a>
+            <a class="retreat-link" href="#equipo">Equipo <span aria-hidden="true">↓</span></a>
+          </nav>
         </div>
 
         <div class="timeline">
@@ -455,6 +463,39 @@ const registrationSteps = [
         </div>
       </section>
     )}
+    {hasOtherDates && (
+      <section id="otras-fechas" class="retreat-dates" aria-labelledby="retreat-dates-title" tabindex="-1">
+        <SectionWave tone="ground" edge="start" shallow />
+        <div class="retreat-inner retreat-dates__body">
+          <a class="retreat-link" href="#retiro"><span aria-hidden="true">↑</span> Volver al retiro</a>
+          <p class="retreat-label">Retiro SOMA</p>
+          <h2 id="retreat-dates-title">Otras fechas</h2>
+          {venue && <p class="retreat-dates__venue">{venue}</p>}
+          <ul class="retreat-dates__list" role="list">
+            {dateOptions.map(edition => (
+              <li>
+                {edition.pageSlug === encounter.pageSlug ? (
+                  <div class="retreat-dates__row" aria-current="true">
+                    <strong>{edition.when}</strong>
+                    <span>Edición que estás viendo</span>
+                  </div>
+                ) : (
+                  <a class="retreat-dates__row" href={path(edition.href)}
+                    {...retreatCta('details', 'retreat_other_dates', edition.pageSlug)}>
+                    <span>
+                      <strong>{edition.when}</strong>
+                      {edition.venue && edition.venue !== venue && <small>{edition.venue}</small>}
+                    </span>
+                    <span class="retreat-dates__link">Ver edición <span aria-hidden="true">→</span></span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <SectionWave shallow meetsFooter />
+      </section>
+    )}
   </article>
   {requestsEnabled && <SignupDialog request={{
     kind: 'retreat', offering: encounter.slug, edition: encounter.pageSlug, href: path(encounter.href),
@@ -596,9 +637,18 @@ const registrationSteps = [
   .retreat-hero .retreat-hero__place { margin-block: .7rem .4rem; }
   .retreat-hero .journey-lead { max-inline-size: 34ch; color: inherit; }
   .retreat-hero .journey-actions { margin-block-start: .9rem; }
-  .retreat-hero__links { display: flex; flex-wrap: wrap; column-gap: 1.15rem; margin-block-start: .45rem; }
-  .retreat-hero__links a { display: inline-flex; align-items: center; gap: .35rem; min-block-size: 44px;
-    font-size: .87rem; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: .22em; }
+  .retreat-hero__dates, .retreat-section-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    min-block-size: 44px;
+    font-size: .87rem;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .22em;
+  }
+  .retreat-section-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.1rem; margin-block-start: .45rem; }
   .retreat .retreat-hero :global(.retreat-button.btn),
   .retreat .retreat-timeline-action :global(.retreat-button.btn) {
     background: #f6eee0;
@@ -628,7 +678,7 @@ const registrationSteps = [
     .retreat-hero__video :global(video) { object-position: center 52%; }
     .retreat-hero::after { background: linear-gradient(0deg, #101e16dc, #101e1696 58%, #101e1680); }
     .retreat-hero :is(h1, .journey-lead) { margin-inline: auto; }
-    .retreat-hero :is(.journey-actions, .retreat-hero__links) { justify-content: center; }
+    .retreat-hero .journey-actions { justify-content: center; }
   }
   @media (max-height: 640px) {
     .retreat-hero h1 { font-size: clamp(2rem, 8.8vw, 3.75rem); }
@@ -640,17 +690,14 @@ const registrationSteps = [
     .retreat-hero .retreat-hero__place { margin-block: .45rem .3rem; }
     .retreat-hero .journey-lead { font-size: 1rem; line-height: 1.4; }
     .retreat-hero .journey-actions { margin-block-start: .65rem; }
-    .retreat-hero__links { margin-block-start: .2rem; }
   }
   @media (min-width: 600px) and (max-width: 1150px) and (max-height: 500px) {
     .retreat-hero { padding-block-start: calc(var(--site-header-height) + .3rem); text-align: start; }
-    .retreat-hero__copy { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1rem; }
-    .retreat-hero__copy > :is(p, h1) { grid-column: 1 / -1; }
     .retreat-hero h1 { font-size: clamp(1.85rem, 5vw, 2.3rem); max-inline-size: none; margin-inline: 0; }
     .retreat-hero .retreat-hero__date { margin-block: .15rem .25rem; }
     .retreat-hero .retreat-hero__place { margin-block: .25rem .15rem; }
     .retreat-hero .journey-lead { font-size: .94rem; line-height: 1.3; max-inline-size: none; margin-inline: 0; }
-    .retreat-hero :is(.journey-actions, .retreat-hero__links) { justify-content: start; margin-block-start: .3rem; }
+    .retreat-hero .journey-actions { justify-content: start; margin-block-start: .3rem; }
   }
 
   .retreat-wave {
@@ -1070,6 +1117,50 @@ const registrationSteps = [
     object-position: center 55%;
     border-radius: 55% 43% 48% 40% / 55% 51% 48% 42%;
   }
+  .retreat-dates {
+    --section-ground: var(--retreat-paper);
+    background: var(--surface-sage);
+  }
+  .retreat-dates > :global(.section-wave) { position: relative; margin-block: 0; }
+  .retreat-dates > :global(.section-wave)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -2px;
+    block-size: 4px;
+    background: currentColor;
+  }
+  .retreat-dates > :global(.section-wave--start)::after { inset: -2px 0 auto; }
+  .retreat-dates__body {
+    width: min(48rem, calc(100% - 2rem));
+    padding-block: clamp(1rem, 3vw, 2.4rem) clamp(2rem, 5vw, 4rem);
+  }
+  .retreat-dates__body > .retreat-link { margin-block-end: .7rem; text-decoration: underline; text-underline-offset: .22em; }
+  .retreat-dates__body h2 { margin-block: .25rem .55rem; }
+  .retreat-dates__venue { color: var(--retreat-muted); }
+  .retreat-dates__list {
+    margin: 1.2rem 0 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--retreat-line);
+    border-radius: 1rem;
+    background: var(--retreat-card);
+  }
+  .retreat-dates__list li + li { border-block-start: 1px solid var(--retreat-line); }
+  .retreat-dates__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .15rem 1rem;
+    min-block-size: 4rem;
+    padding: .8rem clamp(.8rem, 3vw, 1.3rem);
+    border-radius: .85rem;
+    color: inherit;
+  }
+  .retreat-dates__row strong { display: block; color: var(--retreat-pine); }
+  .retreat-dates__row small, .retreat-dates__row[aria-current] span { color: var(--retreat-muted); font-size: .85rem; }
+  .retreat-dates__link { color: var(--terra); font-size: .88rem; font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }
+  .retreat-dates__row:where(a):hover { background: var(--surface-editorial); }
   @media (min-width: 40rem) {
     .retreat-price__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -1081,6 +1172,7 @@ const registrationSteps = [
     .retreat-pricing__extras { grid-template-columns: 1fr; }
     .retreat-join__image { width: min(82%, 15.5rem); }
     .retreat-discounts { padding: 1rem 0 0; border-inline-start: 0; border-block-start: 1px solid var(--retreat-line); }
+    .retreat-dates__row { align-items: flex-start; flex-direction: column; }
   }
 
 </style>

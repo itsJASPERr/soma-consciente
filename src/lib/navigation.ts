@@ -1,16 +1,24 @@
+import { retreatCta } from './analytics';
+import { nextRetreat, retreatEntryPath } from './offerings';
+
 type Link = { href: string; label: string };
 type NavigationGroup = Link & { children: readonly Link[] };
+
+export const retreatNavTracking = nextRetreat
+  ? retreatCta('details', 'site_header', nextRetreat.pageSlug)
+  : retreatCta('listing', 'site_header');
 
 export function navigationCurrent(href: string, currentPath: string) {
   const page = href.split('#')[0];
   if (currentPath === page) return 'page';
+  if (page === retreatEntryPath && currentPath.startsWith('/encuentros/')) return 'location';
   if (page !== '/' && currentPath.startsWith(page)) return 'location';
 }
 
 export function navigation(locale: 'es' | 'en'): NavigationGroup[] {
   const english = locale === 'en';
   return [
-    { href: '/encuentros/', label: english ? 'Retreats & events' : 'Encuentros', children: [] },
+    { href: retreatEntryPath, label: english ? 'Retreats' : 'Encuentros', children: [] },
     {
       href: '/acompanamiento/', label: english ? 'Integration' : 'Integración',
       children: [

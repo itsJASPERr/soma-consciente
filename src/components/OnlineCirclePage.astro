@@ -5,7 +5,7 @@ import OfferingAction from './OfferingAction.astro';
 import SignupDialog from './SignupDialog.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { getOnlineCirclePhoto, loadHomepage } from '../lib/home';
-import { circleOffering as circle, offeringUrl, offerings } from '../lib/offerings';
+import { circleOffering as circle, nextRetreat, offeringUrl, offerings, upcomingRetreatEditions } from '../lib/offerings';
 import { circleCta, retreatCta } from '../lib/analytics';
 import { path } from '../lib/paths';
 
@@ -21,6 +21,9 @@ const requestsEnabled = import.meta.env.DEV || import.meta.env.PUBLIC_WAITLIST_E
 const showDialog = requestsEnabled && (circle || (community && !offeringUrl(community)));
 const contactUrl = circle ? offeringUrl(circle) : undefined;
 const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : undefined;
+const retreatDatesHref = nextRetreat
+  ? nextRetreat.href + (upcomingRetreatEditions.length > 1 ? '#otras-fechas' : '')
+  : '/encuentros/#proximas-fechas';
 ---
 <SiteLayout
   title="Círculo de integración online"
@@ -52,7 +55,8 @@ const whatsappUrl = contactUrl?.startsWith('https://wa.me/') ? contactUrl : unde
             >{circle.action} <span aria-hidden="true">↗</span></button>
           ) : <OfferingAction offer={circle} requestsEnabled={false} showArrow />}
         </div>
-        <a class="journey-link" href={path('/encuentros/#proximas-fechas')} {...retreatCta('listing', 'integration_page')}>Ver fechas del retiro <span aria-hidden="true">↗</span></a>
+        <a class="journey-link" href={path(retreatDatesHref)}
+          {...retreatCta('listing', 'integration_page', nextRetreat?.pageSlug)}>Ver fechas del retiro <span aria-hidden="true">↗</span></a>
         {community && <a class="journey-link" href={'#' + community.slug}>Ir a la comunidad gratuita <span aria-hidden="true">↓</span></a>}
       </div>
       <EditorialPhoto image={circlePhoto} class="journey-photo--circle" priority />

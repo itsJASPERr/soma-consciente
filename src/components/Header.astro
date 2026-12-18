@@ -2,9 +2,9 @@
 import Brand from './Brand.astro';
 import MobileNavigation from './MobileNavigation.astro';
 import { Icon } from 'astro-icon/components';
-import { retreatCta } from '../lib/analytics';
 import { loadAulas } from '../lib/content';
-import { navigation, navigationCurrent } from '../lib/navigation';
+import { navigation, navigationCurrent, retreatNavTracking } from '../lib/navigation';
+import { retreatEntryPath } from '../lib/offerings';
 import { path } from '../lib/paths';
 import { unlocalizedPath, urlLocale } from '../lib/locale';
 
@@ -38,7 +38,7 @@ const current = (href: string) => navigationCurrent(href, localePath);
         </details>
       ) : (
         <a href={path(group.href)} aria-current={current(group.href)}
-          {...(group.href === '/encuentros/' ? retreatCta('listing', 'site_header') : {})}>{group.label}</a>
+          {...(group.href === retreatEntryPath ? retreatNavTracking : {})}>{group.label}</a>
       ))}
     </nav>
     <button class="theme-toggle" type="button" role="switch" aria-label="Modo oscuro" aria-checked="false" data-theme-toggle hidden>

@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { checkWaitlistTracking } from './check-waitlist-tracking.mjs';
+import { nextRetreat, retreatEntryPath, upcomingRetreatEditions } from '../src/lib/offerings.ts';
 
 const HOST='http://127.0.0.1:4321';
 const BASE='';
@@ -227,7 +228,9 @@ try{
       await page.goto(HOST + '/' + locale + '/encuentros/retiro-enero-2027/');
       const dock = page.locator('body > .mobile-dock');
       const dockBounds = await dock.boundingBox();
-      for (const selector of ['.retreat-hero .retreat-button', '.retreat-hero .retreat-reel__pause', '.retreat-hero .retreat-reel__volume button']) {
+      const retreatControls = ['.retreat-hero .retreat-button', '.retreat-hero .retreat-reel__pause', '.retreat-hero .retreat-reel__volume button'];
+      if (await page.locator('.retreat-hero__dates').count()) retreatControls.push('.retreat-hero__dates');
+      for (const selector of retreatControls) {
         const control = page.locator(selector);
         const bounds = await control.boundingBox();
         assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height < dockBounds.y, locale + ' ' + width + '×' + height + ' ' + selector + ' fits above the dock');
@@ -264,6 +267,68 @@ try{
     }
   }
   console.log('Checked desktop horizontal scroll in both languages');
+
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const locale of ['es', 'en']) {
+      const homePath = '/' + locale + '/';
+      const retreatPath = '/' + locale + retreatEntryPath;
+      const navName = locale === 'es' ? 'Encuentros' : 'Retreats';
+      const datesName = locale === 'es' ? 'Otras fechas' : 'Other dates';
+      const backName = locale === 'es' ? 'Volver al retiro' : 'Back to the retreat';
+      const currentName = locale === 'es' ? 'Edición que estás viendo' : 'Current edition';
+      await page.goto(HOST + homePath);
+      if (width < 1151) {
+        await page.locator('[data-mobile-menu-open]').click();
+        const menu = page.locator('#mobile-site-menu');
+        const menuLink = menu.locator('.mobile-menu__primary').getByRole('link', { name: navName, exact: true });
+        assert.equal(await menuLink.getAttribute('href'), retreatPath);
+        await menuLink.click();
+        await page.waitForURL(HOST + retreatPath);
+        await menu.waitFor({ state: 'hidden' });
+        await page.goto(HOST + homePath);
+      }
+      const nav = page.locator(width < 1151 ? 'body > .mobile-dock' : '.desktop-nav');
+      const navLink = nav.getByRole('link', { name: navName, exact: true });
+      assert.equal(await navLink.getAttribute('href'), retreatPath);
+      await navLink.click();
+      await page.waitForURL(HOST + retreatPath);
+      if (!nextRetreat) continue;
+      await page.locator('.retreat-hero').waitFor();
+      assert.equal(await navLink.getAttribute('aria-current'), 'page');
+      const alternateEdition = upcomingRetreatEditions.at(1);
+      if (!alternateEdition) {
+        assert.equal(await page.locator('.retreat-hero__dates, #otras-fechas').count(), 0);
+        continue;
+      }
+      const otherDates = page.locator('.retreat-hero').getByRole('link', { name: datesName });
+      await otherDates.click();
+      await page.waitForURL(HOST + retreatPath + '#otras-fechas');
+      const dates = page.locator('#otras-fechas:target');
+      await dates.getByRole('heading', { name: datesName, exact: true }).waitFor();
+      assert.equal(await dates.locator('[aria-current="true"]').getByText(currentName, { exact: true }).count(), 1);
+      await dates.getByRole('link', { name: backName }).click();
+      await page.waitForURL(HOST + retreatPath + '#retiro');
+      await otherDates.click();
+      await page.waitForURL(HOST + retreatPath + '#otras-fechas');
+      const alternatePath = '/' + locale + alternateEdition.href;
+      await dates.locator('a[href="' + alternatePath + '"]').click();
+      await page.waitForURL(HOST + alternatePath);
+      assert.equal(await navLink.getAttribute('aria-current'), 'location');
+      const booking = page.locator('.retreat-hero .retreat-button');
+      if (await booking.getAttribute('data-offering-signup')) {
+        assert.equal(await booking.getAttribute('data-offering-signup'), alternateEdition.slug);
+        await booking.click();
+        await page.waitForURL(HOST + alternatePath + 'solicitud/');
+        await page.locator('#program-launch-dialog[open]').waitFor();
+      } else {
+        assert.equal(await booking.getAttribute('href'), '#participar');
+        await booking.click();
+        await page.waitForURL(HOST + alternatePath + '#participar');
+      }
+    }
+  }
+  console.log('Checked direct retreat navigation, in-page date selection and edition booking on mobile and desktop in both languages');
 
   await page.setViewportSize({width:375,height:900});
   await page.goto(HOST+BASE+'/');
@@ -368,8 +433,8 @@ try{
   const verifyHeaderCta = async () => {
     const cta = page.locator('.desktop-nav > a').filter({ hasText: /^Encuentros$/ });
     assert.equal(await cta.count(), 1);
-    assert.equal(await cta.getAttribute('href'), '/encuentros/');
-    await verifyRetreatCta(cta, 'listing', 'site_header');
+    assert.equal(await cta.getAttribute('href'), retreatEntryPath);
+    await verifyRetreatCta(cta, nextRetreat ? 'details' : 'listing', 'site_header', nextRetreat?.pageSlug);
   };
   const homeCalendar = page.locator('.home-calendar');
   await verifyHeaderCta();
@@ -387,11 +452,9 @@ try{
   await homeDetails.click();
   await page.waitForURL('**/encuentros/retiro-enero-2027/');
   const retreatHero = page.locator('.retreat-hero');
-  const scheduleLink = retreatHero.getByRole('link', { name: 'Ver el cronograma' });
-  await verifyRetreatCta(scheduleLink, 'schedule', 'retreat_hero', januaryEdition);
   await verifyHeaderCta();
   assert.equal(await page.locator('[data-retreat-pricing]').count(), hasUmami ? 1 : 0);
-  await scheduleLink.click();
+  await page.goto(HOST + BASE + '/encuentros/' + januaryEdition + '/#cronograma');
   await page.waitForURL('**/encuentros/retiro-enero-2027/#cronograma');
   await page.locator('#cronograma:target').waitFor();
   await page.waitForFunction(() => {
@@ -631,7 +694,11 @@ try{
   await page.goto(HOST + BASE + '/encuentros/');
   await page.getByRole('link', { name: 'Conocer los círculos', exact: true }).click();
   assert.equal(new URL(page.url()).hash, '#circulos');
-  await verifyRetreatCta(page.getByRole('link', { name: 'Ver fechas del retiro' }), 'listing', 'integration_page');
+  const integrationDates = page.getByRole('link', { name: 'Ver fechas del retiro' });
+  await verifyRetreatCta(integrationDates, 'listing', 'integration_page', nextRetreat?.pageSlug);
+  assert.equal(await integrationDates.getAttribute('href'), nextRetreat
+    ? nextRetreat.href + (upcomingRetreatEditions.length > 1 ? '#otras-fechas' : '')
+    : '/encuentros/#proximas-fechas');
   const hasCircleRequests = (await page.locator('form[data-request-offering="circulos"]').count()) === 1;
   if (process.env.REQUIRE_WAITLIST_TRACKING === 'true') assert.ok(hasCircleRequests);
   if (hasCircleRequests) {

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { retreatEntryPath } from '../src/lib/offerings.ts';
 
 const domain='soma-consciente.com';
 const site='https://'+domain;
@@ -17,7 +18,8 @@ const artifact=readFileSync('dist/CNAME','utf8').trim();
 assert.equal(artifact,domain,'The deployed public/CNAME must contain the canonical host.');
 assert.match(html,new RegExp('rel="canonical" href="'+site.replaceAll('.','\\.')+'/"'));
 const navigation = html.match(/<nav\b[^>]*class="desktop-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? '';
-assert.match(navigation, /<a\b[^>]*href="\/encuentros\/"[^>]*>Encuentros<\/a>/, 'The events link must lead to the events page.');
+assert.equal(navigation.match(/<a\b[^>]*href="([^"]+)"[^>]*>Encuentros<\/a>/)?.[1], retreatEntryPath,
+  'Encuentros should open the featured retreat, with the events index as a fallback.');
 assert.ok(aulas.includes(`rel="canonical" href="${site}/aulas/"`), 'The Aula directory must retain its canonical URL.');
 assert.match(html,/href="\/biblioteca\/"/,'Biblioteca link must start at the root.');
 assert.match(html,/href="\/_astro\//,'Generated Astro assets must be root-relative.');

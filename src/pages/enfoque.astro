@@ -4,6 +4,7 @@ import SectionWave from '../components/SectionWave.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { loadHomepage } from '../lib/home';
 import { mediaUrl } from '../lib/media';
+import { retreatEntryPath } from '../lib/offerings';
 import { path } from '../lib/paths';
 
 const home = await loadHomepage();
@@ -29,7 +30,7 @@ const principles = [
       <h1>Conocer, sentir, integrar.</h1>
       <p class="journey-lead">Creamos espacios para estar presentes, disfrutar y compartir lo que nos pasa. También hacemos lugar a lo incómodo, con cuidado y respeto por el ritmo de cada persona.</p>
       <div class="journey-actions">
-        <a class="btn" href={path('/encuentros/')}>Conocer los encuentros <span aria-hidden="true">↗</span></a>
+        <a class="btn" href={path(retreatEntryPath)}>Conocer los encuentros <span aria-hidden="true">↗</span></a>
         <a class="btn btn--outline" href={path('/biblioteca/')}>Ir a la Biblioteca <span aria-hidden="true">↗</span></a>
       </div>
     </div>

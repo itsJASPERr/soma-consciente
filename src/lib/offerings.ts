@@ -24,6 +24,14 @@ export const retreatEditions = retreatOffering
       .sort((a, b) => a.startDate.localeCompare(b.startDate))
   : [];
 
+const retreatLocalDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Argentina/Cordoba', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(new Date());
+
+export const upcomingRetreatEditions = retreatEditions.filter(edition => edition.startDate >= retreatLocalDate);
+export const nextRetreat = upcomingRetreatEditions.at(0);
+export const retreatEntryPath = nextRetreat?.href ?? '/encuentros/';
+
 export function offeringUrl(offer: Offering) {
   const href = offer.url?.trim();
   if (!href) return undefined;
