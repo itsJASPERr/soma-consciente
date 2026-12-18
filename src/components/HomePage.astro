@@ -262,6 +262,7 @@ const calendar = [
 <style>
   :global(main):has(> .home-hero) {
     --home-arrival-surface: light-dark(var(--journey-ground), #3a4d40);
+    --home-encounters-surface: light-dark(var(--cream), #202a22);
   }
   .home-hero {
     --section-wave-height: clamp(3rem, 8vw, 7rem);
@@ -370,6 +371,13 @@ const calendar = [
   .home-introduction + :global(.home-integration) > :global(.section-wave--start) {
     --section-ground: var(--home-arrival-surface);
     background: linear-gradient(var(--home-arrival-surface) 2px, transparent 2px);
+  }
+  .home-calendar > :global(.section-wave--start) {
+    --section-wave-height: clamp(2.25rem, 3.5vw, 3rem);
+  }
+  .home-calendar + :global(.home-integration) > :global(.section-wave--start) {
+    color: var(--home-encounters-surface);
+    background: linear-gradient(var(--home-encounters-surface) 2px, transparent 2px);
   }
   .home-values {
     display: flex;
@@ -539,7 +547,7 @@ const calendar = [
   }
   .home-next__gesture strong { display: block; margin-bottom: .25rem; }
   .home-next__gesture span { display: block; font-style: italic; }
-  .home-calendar { background: var(--cream); }
+  .home-calendar { background: var(--home-encounters-surface); }
   .home-calendar__body { padding-block: clamp(1.5rem, 3vw, 2.75rem); }
   #proximos-encuentros { scroll-margin-block-start: .5rem; }
   .home-calendar__dates { margin-block: 1.5rem .65rem; font-size: clamp(1.55rem, 3vw, 2.2rem); }
